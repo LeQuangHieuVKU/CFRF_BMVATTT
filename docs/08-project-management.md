@@ -41,12 +41,12 @@
 
 ## 3. Master Acceptance Criteria
 
-- [ ] **Safety:** Vulnerable Mode gated behind `lab` profile + flag + loopback-only guard; zero external targets.
-- [ ] **Zero-Secret Hygiene:** `ST02` proves zero passwords, raw cookies, raw CSRF tokens, or derived fingerprints in `security_events`.
-- [ ] **Chain Isolation:** `ST01` proves 4-chain routing order and complete absence of Chain 1 when disabled.
-- [ ] **Authentic Telemetry:** Zero fabricated rows; all M06 counts/charts match persisted DB records.
-- [ ] **Full Verification:** `TC01`–`TC15` executed across automated JUnit/MockMvc, Postman, and real Chrome DevTools (`SameSite` & CORS/Fetch proof) with 100% pass rate.
-- [ ] **Documentation Sync:** `docs/01`–`08` and `README.md` match implemented schema, endpoints, and verified command outputs.
+- [x] **Safety:** Vulnerable Mode gated behind `lab` profile + flag + loopback-only guard; zero external targets.
+- [x] **Zero-Secret Hygiene:** `ST02` (`ZeroSecretLoggingTest`) proves zero passwords, raw cookies, raw CSRF tokens, or derived fingerprints in `security_events`.
+- [x] **Chain Isolation:** `ST01` (`SecurityFilterChainRoutingTest` + `VulnerableChainDisabledTest`) proves 4-chain routing order and complete absence of Chain 1 when disabled.
+- [x] **Authentic Telemetry:** Zero fabricated rows; all M06 counts/charts match persisted DB records.
+- [x] **Full Verification:** `TC01`–`TC15` executed across automated JUnit/MockMvc (`23/23` passed), Postman collection, and live Chromium `158.0.4370.33` DevTools verification (`SameSite`, CORS/Fetch, and 9-route UI/a11y audit) with 100% pass rate.
+- [x] **Documentation Sync:** `docs/01`–`08` and `README.md` match implemented schema, endpoints, and verified command outputs.
 
 ---
 

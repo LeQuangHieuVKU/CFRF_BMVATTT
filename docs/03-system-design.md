@@ -6,14 +6,14 @@
 
 | Layer | Technology | Target / Baseline Version | Compatibility & Justification |
 |---|---|---|---|
-| **Runtime** | Java LTS | `21.0.10 LTS` (verified installed) | Supported by Spring Boot 4.x; provides Virtual Threads and modern crypto APIs. |
-| **Backend Framework** | Spring Boot | `4.1.x` (verified at Phase 3 scaffold) | Active OSS maintenance window (through July 2027 per `spring.io`); built on Spring Framework 7 / Jakarta EE 11. |
-| **Security** | Spring Security | `7.x` (BOM-managed) | Native Jakarta EE 11 multi-`SecurityFilterChain` routing and Synchronizer CSRF support. |
-| **Persistence** | Spring Data JPA + Hibernate ORM | `Hibernate 7.x` (BOM-managed) | Supports MySQL 8.0+ (`MySQLDialect`) and MariaDB 10.3+ (`MariaDBDialect`); provides `PESSIMISTIC_WRITE` locking. |
-| **Migrations** | Flyway | BOM-managed (`flyway-core` + `flyway-mysql`) | Versioned SQL migrations; `flyway-mysql` required for MySQL and MariaDB. |
-| **Database** | MariaDB 10.4 (local `lab`) / MySQL 8 (portable `mysql8`) | Local: `10.4.32-MariaDB` / Target: `MySQL 8.0+` | Host environment runs XAMPP MariaDB 10.4.32 (`mariadb-java-client`); `mysql-connector-j` 9.x also bundled for portable `mysql8` profile. |
+| **Runtime** | Java LTS | `21.0.10 LTS` (verified) | Supported by Spring Boot 4.x; provides Virtual Threads and modern crypto APIs. |
+| **Backend Framework** | Spring Boot | `4.1.3` (verified via `mvnw dependency:tree`) | Active OSS maintenance window (through July 2027 per `spring.io`); built on Spring Framework 7 / Jakarta EE 11. |
+| **Security** | Spring Security | `7.1.3` (BOM-managed) | Native Jakarta EE 11 multi-`SecurityFilterChain` routing and Synchronizer CSRF support. |
+| **Persistence** | Spring Data JPA + Hibernate ORM | `Hibernate 7.4.15.Final` (BOM-managed) | Supports MySQL 8.0+ and MariaDB (`MariaDBDialect` advises 10.6.0+ minimum while running cleanly on local XAMPP MariaDB 10.4.32); provides `PESSIMISTIC_WRITE` locking. |
+| **Migrations** | Flyway | `12.4.0` (`flyway-core` + `flyway-mysql`) | Versioned SQL migrations verified on both H2 and MariaDB 10.4.32. |
+| **Database** | MariaDB 10.4 (local `lab`) / MySQL 8 (portable `mysql8`) | Local: `10.4.32-MariaDB` (`mariadb-java-client 3.5.11`) / Target: `MySQL 8.0+` (`mysql-connector-j 26.10.0`) | Host environment runs XAMPP MariaDB 10.4.32; portable `mysql8` profile bundled alongside `lab`. |
 | **Build** | Maven Wrapper (`mvnw`) | Maven `3.9.x` | Reproducible builds without global Maven installation. |
-| **Frontend** | React + TypeScript + Vite + Tailwind CSS | `React 19.x`, `TS 5.x`, `Vite 7/8`, `Tailwind >= 4.2.2`, `Node 24.14.1` | `@tailwindcss/vite >= 4.2.2` supports Vite 7 & 8; Recharts for real-data telemetry; `@phosphor-icons/react` for consistent iconography. |
+| **Frontend** | React + TypeScript + Vite + Tailwind CSS | `React 19.3.1`, `TS ~7.0.2`, `Vite 8.3.8`, `Tailwind 4.3.5`, `Recharts 3.11.1`, `@phosphor-icons/react 2.1.10`, `Node 24.14.1` | `@tailwindcss/vite 4.3.5` cleanly supports Vite 8; zero peer conflicts or vulnerabilities. |
 | **Attacker Site** | Node HTTP Static Server | Node `24.14.1` (`http` stdlib) | Zero external dependencies; strictly bound to `127.0.0.1:5174` for true cross-site origin isolation. |
 
 ---

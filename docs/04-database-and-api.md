@@ -4,8 +4,8 @@
 
 ## 1. Relational Database Environment Note
 
-- **Local Development / Demo Runtime (`lab` profile):** Connects to local MariaDB `10.4.32` (`jdbc:mariadb://127.0.0.1:3306/csrf_lab`) using `org.mariadb.jdbc:mariadb-java-client` and `flyway-mysql`.
-- **Portable Target Runtime (`mysql8` profile):** Connects to MySQL `8.0 / 8.4` (`jdbc:mysql://127.0.0.1:3306/csrf_lab`) using `com.mysql:mysql-connector-j` and `flyway-mysql`.
+- **Local Development / Demo Runtime (`lab` profile):** Connects to local MariaDB `10.4.32` (`jdbc:mariadb://127.0.0.1:3306/csrf_lab`) using `org.mariadb.jdbc:mariadb-java-client:3.5.11` and `flyway-mysql:12.4.0`. *(Note: Hibernate `7.4.15.Final` emits advisory `HHH000511` noting MariaDB `10.6.0` as its minimum officially supported dialect version while executing all `V1`/`V2` migrations and queries cleanly on local XAMPP `10.4.32`.)*
+- **Portable Target Runtime (`mysql8` profile):** Connects to MySQL `8.0 / 8.4` (`jdbc:mysql://127.0.0.1:3306/csrf_lab`) using `com.mysql:mysql-connector-j:26.10.0` and `flyway-mysql:12.4.0`.
 - **SQL Portability:** All Flyway migrations (`V1__init_schema.sql`, `V2__seed_demo_data.sql`) use standard ANSI/InnoDB DDL compatible across MariaDB 10.4+, MySQL 8.0+, and H2 (MySQL compatibility mode for automated tests).
 
 ---
