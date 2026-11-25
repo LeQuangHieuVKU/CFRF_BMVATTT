@@ -10,6 +10,7 @@ import {
 } from '@phosphor-icons/react';
 import { apiRequest, ApiError } from '../api/client';
 import { useAuth } from '../context/useAuth';
+import { useI18n } from '../context/useI18n';
 import type { SecurityEventDto } from '../types/api';
 import {
   Badge,
@@ -60,6 +61,7 @@ const REASON_CODES = [
 
 export function RequestInspectorPage() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [modeFilter, setModeFilter] = useState<string>('ALL');
@@ -187,16 +189,22 @@ export function RequestInspectorPage() {
     return (
       <div>
         <PageHeader
-          title="Request Inspector"
-          description="Forensic HTTP header inspection, boolean presence flags, and validation decision traces."
+          title={t('Request Inspector', 'Soi gói tin HTTP (Request Inspector)')}
+          description={t(
+            'Forensic HTTP header inspection, boolean presence flags, and validation decision traces.',
+            'Phân tích chi tiết header HTTP an toàn, cờ boolean hiện diện và luồng ra quyết định kiểm duyệt.',
+          )}
         />
         <EmptyState
-          title="Authentication required"
-          description="Sign in at Banking Simulation to inspect persisted SecurityEvent telemetry."
+          title={t('Authentication required', 'Yêu cầu đăng nhập')}
+          description={t(
+            'Sign in at Banking Simulation to inspect persisted SecurityEvent telemetry.',
+            'Hãy đăng nhập tại Ngân hàng mô phỏng để kiểm tra các bản ghi SecurityEvent.',
+          )}
           icon={<MagnifyingGlass size={18} weight="regular" />}
           action={
             <Link to="/banking" className="soc-btn soc-btn-primary no-underline">
-              Open Banking Simulation
+              {t('Open Banking Simulation', 'Mở Ngân hàng mô phỏng')}
             </Link>
           }
         />
@@ -207,8 +215,11 @@ export function RequestInspectorPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Request Inspector"
-        description="Inspect safe HTTP telemetry, boolean presence flags, and filter-chain decision traces captured by RequestRecordingFilter."
+        title={t('Request Inspector', 'Soi gói tin HTTP (Request Inspector)')}
+        description={t(
+          'Inspect safe HTTP telemetry, boolean presence flags, and filter-chain decision traces captured by RequestRecordingFilter.',
+          'Kiểm tra metadata HTTP an toàn, các cờ boolean và vết định tuyến filter-chain do RequestRecordingFilter ghi nhận.',
+        )}
         actions={
           <button
             type="button"
@@ -216,33 +227,34 @@ export function RequestInspectorPage() {
             className="soc-btn soc-btn-secondary"
           >
             <ArrowsClockwise size={16} weight="regular" />
-            <span>Refresh Events</span>
+            <span>{t('Refresh Events', 'Làm mới sự kiện')}</span>
           </button>
         }
       />
 
-      {/* Zero Raw Secrets / Zero Derived Fingerprints Guarantee Banner */}
       <div className="soc-elevated flex items-start gap-3 px-4 py-3 text-xs">
         <LockKey size={18} weight="regular" className="text-[var(--sem-allowed-fg)] shrink-0 mt-0.5" />
         <div className="space-y-0.5">
           <div className="font-semibold text-[var(--text-primary)]">
-            Zero Raw Secrets / Zero Derived Fingerprints Policy
+            {t(
+              'Zero Raw Secrets / Zero Derived Fingerprints Policy',
+              'Chính sách Không lưu Secret thô / Không lưu Fingerprint dẫn xuất',
+            )}
           </div>
           <p className="text-[var(--text-muted)]">
-            <code className="font-mono-tabular">security_events</code> never stores passwords, raw{' '}
-            <code className="font-mono-tabular">JSESSIONID</code> values, raw CSRF tokens, or hashes/fingerprints derived
-            from session or CSRF secrets. Query strings are stripped from{' '}
-            <code className="font-mono-tabular">Referer</code> headers prior to persistence.
+            {t(
+              'security_events never stores passwords, raw JSESSIONID values, raw CSRF tokens, or hashes/fingerprints derived from session or CSRF secrets. Query strings are stripped from Referer headers prior to persistence.',
+              'Bảng security_events tuyệt đối không lưu mật khẩu, giá trị JSESSIONID thô, CSRF token thô hay mã băm/fingerprint dẫn xuất. Chuỗi truy vấn (query string) của Referer cũng được lược bỏ trước khi lưu.',
+            )}
           </p>
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <section className="soc-panel p-4" aria-label="Event filters">
+      <section className="soc-panel p-4" aria-label={t('Event filters', 'Bộ lọc sự kiện')}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div>
             <label htmlFor="filter-mode" className="soc-label">
-              Protection Mode
+              {t('Protection Mode', 'Chế độ phòng thủ')}
             </label>
             <select
               id="filter-mode"
@@ -260,7 +272,7 @@ export function RequestInspectorPage() {
 
           <div>
             <label htmlFor="filter-decision" className="soc-label">
-              Decision
+              {t('Decision', 'Quyết định')}
             </label>
             <select
               id="filter-decision"
@@ -276,7 +288,7 @@ export function RequestInspectorPage() {
 
           <div>
             <label htmlFor="filter-reason" className="soc-label">
-              Reason Code
+              {t('Reason Code', 'Mã lý do')}
             </label>
             <select
               id="filter-reason"
@@ -294,7 +306,7 @@ export function RequestInspectorPage() {
 
           <div className="sm:col-span-2 lg:col-span-2">
             <label htmlFor="filter-search" className="soc-label">
-              Search Path, Origin, or Correlation ID
+              {t('Search Path, Origin, or Correlation ID', 'Tìm theo Đường dẫn, Origin hoặc Correlation ID')}
             </label>
             <div className="flex gap-2">
               <input
@@ -314,10 +326,10 @@ export function RequestInspectorPage() {
                   setSearchQuery('');
                 }}
                 className="soc-btn soc-btn-secondary shrink-0 text-xs"
-                title="Reset all filters"
+                title={t('Reset all filters', 'Xóa tất cả bộ lọc')}
               >
                 <FunnelSimple size={15} weight="regular" />
-                <span>Clear</span>
+                <span>{t('Clear', 'Xóa lọc')}</span>
               </button>
             </div>
           </div>
@@ -333,15 +345,14 @@ export function RequestInspectorPage() {
         />
       )}
 
-      {/* Split Table + Forensic Detail Drawer */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <section className="xl:col-span-7 soc-panel overflow-hidden" aria-labelledby="events-table-heading">
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
             <h2 id="events-table-heading" className="text-sm font-semibold text-[var(--text-primary)]">
-              Captured Security Events
+              {t('Captured Security Events', 'Danh sách sự kiện đã ghi nhận')}
             </h2>
             <span className="font-mono-tabular text-xs text-[var(--text-muted)]">
-              {events.length} matching (max 200)
+              {events.length} {t('matching (max 200)', 'bản ghi (tối đa 200)')}
             </span>
           </div>
 
@@ -350,8 +361,11 @@ export function RequestInspectorPage() {
           ) : events.length === 0 ? (
             <div className="p-4">
               <EmptyState
-                title="No matching security events"
-                description="No rows match the active filter criteria, or no banking/lab requests have been recorded yet."
+                title={t('No matching security events', 'Không tìm thấy sự kiện phù hợp')}
+                description={t(
+                  'No rows match the active filter criteria, or no banking/lab requests have been recorded yet.',
+                  'Không có bản ghi nào khớp điều kiện lọc hiện tại, hoặc chưa có request ngân hàng/lab nào được ghi.',
+                )}
               />
             </div>
           ) : (
@@ -360,12 +374,12 @@ export function RequestInspectorPage() {
                 <thead>
                   <tr>
                     <th>ID</th>
-                    <th>Time</th>
-                    <th>Request</th>
-                    <th>Mode</th>
-                    <th>Status</th>
-                    <th>Decision</th>
-                    <th>Reason</th>
+                    <th>{t('Time', 'Thời gian')}</th>
+                    <th>{t('Request', 'Yêu cầu')}</th>
+                    <th>{t('Mode', 'Chế độ')}</th>
+                    <th>{t('Status', 'Mã')}</th>
+                    <th>{t('Decision', 'Quyết định')}</th>
+                    <th>{t('Reason', 'Lý do')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -375,13 +389,9 @@ export function RequestInspectorPage() {
                       <tr
                         key={ev.id}
                         onClick={() => void handleSelectEvent(ev)}
-                        className={`cursor-pointer ${
-                          isSelected ? 'bg-[var(--accent-soft)]' : ''
-                        }`}
+                        className={`cursor-pointer ${isSelected ? 'bg-[var(--accent-soft)]' : ''}`}
                       >
-                        <td className="font-mono-tabular text-xs text-[var(--text-muted)]">
-                          #{ev.id}
-                        </td>
+                        <td className="font-mono-tabular text-xs text-[var(--text-muted)]">#{ev.id}</td>
                         <td className="font-mono-tabular text-xs text-[var(--text-muted)] whitespace-nowrap">
                           {formatTimestamp(ev.occurredAt)}
                         </td>
@@ -412,12 +422,14 @@ export function RequestInspectorPage() {
           )}
         </section>
 
-        {/* Forensic Detail Panel */}
         <section className="xl:col-span-5 soc-panel p-5 space-y-5 h-fit" aria-labelledby="forensic-heading">
           {!selectedEvent ? (
             <EmptyState
-              title="Select an event to inspect"
-              description="Click any row in the Captured Security Events table to inspect its safe headers, boolean presence flags, and validation decision trace."
+              title={t('Select an event to inspect', 'Chọn một sự kiện để phân tích')}
+              description={t(
+                'Click any row in the Captured Security Events table to inspect its safe headers, boolean presence flags, and validation decision trace.',
+                'Bấm vào bất kỳ dòng nào bên trái để xem chi tiết header an toàn, cờ boolean hiện diện và vết quyết định kiểm duyệt.',
+              )}
             />
           ) : (
             <>
@@ -425,7 +437,7 @@ export function RequestInspectorPage() {
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 id="forensic-heading" className="text-base font-semibold text-[var(--text-primary)]">
-                      Event #{selectedEvent.id}
+                      {t(`Event #${selectedEvent.id}`, `Sự kiện #${selectedEvent.id}`)}
                     </h2>
                     <HttpStatusBadge status={selectedEvent.httpStatus} />
                     <DecisionBadge decision={selectedEvent.decision} />
@@ -438,74 +450,74 @@ export function RequestInspectorPage() {
                   to={`/tests?eventId=${selectedEvent.id}&status=${selectedEvent.httpStatus}`}
                   className="soc-btn soc-btn-secondary text-xs py-1 px-2.5 no-underline"
                 >
-                  Link to Test Run
+                  {t('Link to Test Run', 'Gắn vào Test Run')}
                 </Link>
               </div>
 
-              {/* Validation Decision Trace */}
               <div className="space-y-2">
                 <h3 className="text-xs font-semibold text-[var(--text-primary)]">
-                  Decision Trace &amp; Routing
+                  {t('Decision Trace & Routing', 'Vết ra quyết định & Định tuyến')}
                 </h3>
                 <dl className="soc-elevated p-3 grid grid-cols-2 gap-y-2 gap-x-3 text-xs">
-                  <dt className="text-[var(--text-muted)]">Security Chain</dt>
+                  <dt className="text-[var(--text-muted)]">{t('Security Chain', 'Chuỗi bảo mật')}</dt>
                   <dd className="font-mono-tabular text-right text-[var(--text-primary)]">
                     {selectedEvent.chainName}
                   </dd>
-                  <dt className="text-[var(--text-muted)]">Protection Mode</dt>
+                  <dt className="text-[var(--text-muted)]">{t('Protection Mode', 'Chế độ phòng thủ')}</dt>
                   <dd className="font-mono-tabular text-right text-[var(--text-primary)]">
                     {selectedEvent.protectionMode}
                   </dd>
-                  <dt className="text-[var(--text-muted)]">Reason Code</dt>
+                  <dt className="text-[var(--text-muted)]">{t('Reason Code', 'Mã lý do')}</dt>
                   <dd className="font-mono-tabular text-right font-semibold text-[var(--text-primary)]">
                     {selectedEvent.reasonCode}
                   </dd>
-                  <dt className="text-[var(--text-muted)]">Active SameSite Mode</dt>
+                  <dt className="text-[var(--text-muted)]">{t('Active SameSite Mode', 'Chế độ SameSite')}</dt>
                   <dd className="font-mono-tabular text-right text-[var(--text-primary)]">
                     {selectedEvent.configuredSamesiteMode}
                   </dd>
-                  <dt className="text-[var(--text-muted)]">Latency</dt>
+                  <dt className="text-[var(--text-muted)]">{t('Latency', 'Độ trễ')}</dt>
                   <dd className="font-mono-tabular text-right text-[var(--text-primary)]">
                     {selectedEvent.latencyMs} ms
                   </dd>
-                  <dt className="text-[var(--text-muted)]">Correlation ID</dt>
+                  <dt className="text-[var(--text-muted)]">{t('Correlation ID', 'Mã tương quan')}</dt>
                   <dd className="font-mono-tabular text-right text-[var(--text-muted)] break-all">
                     {selectedEvent.correlationId}
                   </dd>
                 </dl>
               </div>
 
-              {/* Safe Headers */}
               <div className="space-y-2">
                 <h3 className="text-xs font-semibold text-[var(--text-primary)]">
-                  Safe Captured Headers
+                  {t('Safe Captured Headers', 'Các HTTP Header an toàn đã ghi')}
                 </h3>
                 <dl className="soc-elevated p-3 space-y-2 text-xs">
-                  <HeaderRow name="Origin" value={selectedEvent.originHeader} />
-                  <HeaderRow name="Referer (sanitized)" value={selectedEvent.refererHeader} />
-                  <HeaderRow name="Sec-Fetch-Site" value={selectedEvent.secFetchSite} />
-                  <HeaderRow name="Sec-Fetch-Mode" value={selectedEvent.secFetchMode} />
-                  <HeaderRow name="Sec-Fetch-Dest" value={selectedEvent.secFetchDest} />
-                  <HeaderRow name="Content-Type" value={selectedEvent.contentType} />
+                  <HeaderRow name="Origin" value={selectedEvent.originHeader} absentText={t('Absent', 'Không có')} />
+                  <HeaderRow
+                    name={t('Referer (sanitized)', 'Referer (đã lọc query)')}
+                    value={selectedEvent.refererHeader}
+                    absentText={t('Absent', 'Không có')}
+                  />
+                  <HeaderRow name="Sec-Fetch-Site" value={selectedEvent.secFetchSite} absentText={t('Absent', 'Không có')} />
+                  <HeaderRow name="Sec-Fetch-Mode" value={selectedEvent.secFetchMode} absentText={t('Absent', 'Không có')} />
+                  <HeaderRow name="Sec-Fetch-Dest" value={selectedEvent.secFetchDest} absentText={t('Absent', 'Không có')} />
+                  <HeaderRow name="Content-Type" value={selectedEvent.contentType} absentText={t('Absent', 'Không có')} />
                 </dl>
               </div>
 
-              {/* Boolean Presence Flags */}
               <div className="space-y-2">
                 <h3 className="text-xs font-semibold text-[var(--text-primary)]">
-                  Boolean Presence Flags (No Raw Secrets)
+                  {t('Boolean Presence Flags (No Raw Secrets)', 'Cờ hiện diện Boolean (không lưu secret thô)')}
                 </h3>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <FlagPill label="Session Cookie" value={selectedEvent.sessionCookiePresent} />
-                  <FlagPill
-                    label="Auth Principal"
-                    value={selectedEvent.authenticatedPrincipalPresent}
-                  />
-                  <FlagPill label="CSRF Cookie" value={selectedEvent.csrfCookiePresent} />
-                  <FlagPill label="CSRF Submitted" value={selectedEvent.csrfTokenSubmitted} />
+                  <FlagPill label={t('Session Cookie', 'Cookie phiên')} value={selectedEvent.sessionCookiePresent} />
+                  <FlagPill label={t('Auth Principal', 'Đã xác thực')} value={selectedEvent.authenticatedPrincipalPresent} />
+                  <FlagPill label={t('CSRF Cookie', 'Cookie CSRF')} value={selectedEvent.csrfCookiePresent} />
+                  <FlagPill label={t('CSRF Submitted', 'Có gửi CSRF')} value={selectedEvent.csrfTokenSubmitted} />
                 </div>
                 <div className="flex items-center justify-between soc-elevated px-3 py-2 text-xs">
-                  <span className="text-[var(--text-muted)]">CSRF Token Transport</span>
+                  <span className="text-[var(--text-muted)]">
+                    {t('CSRF Token Transport', 'Kênh truyền CSRF Token')}
+                  </span>
                   <Badge tone="muted" mono>
                     {selectedEvent.csrfTokenTransport}
                   </Badge>
@@ -519,7 +531,15 @@ export function RequestInspectorPage() {
   );
 }
 
-function HeaderRow({ name, value }: { name: string; value: string | null }) {
+function HeaderRow({
+  name,
+  value,
+  absentText,
+}: {
+  name: string;
+  value: string | null;
+  absentText: string;
+}) {
   return (
     <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)]/60 pb-1.5 last:border-b-0 last:pb-0">
       <dt className="font-mono-tabular text-[var(--text-muted)] shrink-0">{name}</dt>
@@ -528,7 +548,7 @@ function HeaderRow({ name, value }: { name: string; value: string | null }) {
           value ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)] italic'
         }`}
       >
-        {value ?? 'Absent'}
+        {value ?? absentText}
       </dd>
     </div>
   );

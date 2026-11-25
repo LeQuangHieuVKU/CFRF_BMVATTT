@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { WarningCircle, Info } from '@phosphor-icons/react';
+import { useI18n } from '../context/useI18n';
 
 export type BadgeTone = 'allowed' | 'warn' | 'danger' | 'muted' | 'accent';
 
@@ -123,6 +124,7 @@ export function ErrorBanner({
   message: string;
   correlationId?: string;
 }) {
+  const { t } = useI18n();
   return (
     <div
       role="alert"
@@ -146,7 +148,7 @@ export function ErrorBanner({
           <p className="text-[var(--text-primary)]">{message}</p>
           {correlationId && (
             <p className="font-mono-tabular text-xs text-[var(--text-muted)]">
-              Correlation ID: {correlationId}
+              {t('Correlation ID:', 'Mã tương quan:')} {correlationId}
             </p>
           )}
         </div>

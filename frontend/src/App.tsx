@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { LanguageProvider } from './context/LanguageContext';
 import { Layout } from './components/Layout';
 import { SkeletonCards } from './components/UiPrimitives';
 
@@ -35,24 +36,26 @@ const TestsAndSettingsPage = lazy(() =>
 export function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Layout>
-          <Suspense fallback={<SkeletonCards count={3} />}>
-            <Routes>
-              <Route path="/" element={<OverviewPage />} />
-              <Route path="/banking" element={<BankingPage />} />
-              <Route path="/attack-lab" element={<AttackLabPage />} />
-              <Route path="/protection-lab" element={<ProtectionLabPage />} />
-              <Route path="/inspector" element={<RequestInspectorPage />} />
-              <Route path="/monitoring" element={<MonitoringPage />} />
-              <Route path="/comparison" element={<ComparisonPage />} />
-              <Route path="/research" element={<ResearchPage />} />
-              <Route path="/tests" element={<TestsAndSettingsPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
-        </Layout>
-      </AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <Layout>
+            <Suspense fallback={<SkeletonCards count={3} />}>
+              <Routes>
+                <Route path="/" element={<OverviewPage />} />
+                <Route path="/banking" element={<BankingPage />} />
+                <Route path="/attack-lab" element={<AttackLabPage />} />
+                <Route path="/protection-lab" element={<ProtectionLabPage />} />
+                <Route path="/inspector" element={<RequestInspectorPage />} />
+                <Route path="/monitoring" element={<MonitoringPage />} />
+                <Route path="/comparison" element={<ComparisonPage />} />
+                <Route path="/research" element={<ResearchPage />} />
+                <Route path="/tests" element={<TestsAndSettingsPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </Layout>
+        </AuthProvider>
+      </LanguageProvider>
     </BrowserRouter>
   );
 }

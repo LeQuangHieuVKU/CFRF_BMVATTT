@@ -11,6 +11,7 @@ import {
 } from '@phosphor-icons/react';
 import { apiRequest, ApiError } from '../api/client';
 import { useAuth } from '../context/useAuth';
+import { useI18n } from '../context/useI18n';
 import type {
   AccountDto,
   AttackVector,
@@ -30,7 +31,8 @@ import { formatCurrency, formatTimestamp } from '../utils/format';
 
 interface TargetModeOption {
   mode: string;
-  label: string;
+  labelEn: string;
+  labelVi: string;
   postPath: string;
   getPath?: string;
   tone: 'danger' | 'allowed' | 'warn' | 'muted';
@@ -39,80 +41,108 @@ interface TargetModeOption {
 const TARGET_MODES: TargetModeOption[] = [
   {
     mode: 'VULNERABLE',
-    label: 'Vulnerable Lab (Chain 1 — No CSRF)',
+    labelEn: 'Vulnerable Lab (Chain 1 — No CSRF)',
+    labelVi: 'Phòng Lỗ hổng (Chain 1 — Không có CSRF)',
     postPath: '/api/lab/vulnerable/transfer',
     getPath: '/api/lab/vulnerable/transfer-get',
     tone: 'danger',
   },
   {
     mode: 'PRODUCTION_LAYERED',
-    label: 'Production Banking (Chain 4 — Layered Defense)',
+    labelEn: 'Production Banking (Chain 4 — Layered Defense)',
+    labelVi: 'Ngân hàng Production (Chain 4 — Phòng thủ đa lớp)',
     postPath: '/api/bank/transfers',
     getPath: '/api/bank/transfers',
     tone: 'allowed',
   },
   {
     mode: 'SYNCHRONIZER_TOKEN',
-    label: 'Synchronizer Token (Chain 2)',
+    labelEn: 'Synchronizer Token (Chain 2)',
+    labelVi: 'Synchronizer Token (Chain 2)',
     postPath: '/api/lab/protected/synchronizer/transfer',
     tone: 'allowed',
   },
   {
     mode: 'DOUBLE_SUBMIT_NAIVE',
-    label: 'Naive Double Submit Cookie (Chain 3 — Research)',
+    labelEn: 'Naive Double Submit Cookie (Chain 3 — Research)',
+    labelVi: 'Double Submit đơn giản (Chain 3 — Nghiên cứu)',
     postPath: '/api/lab/protected/double-submit-naive/transfer',
     tone: 'muted',
   },
   {
     mode: 'DOUBLE_SUBMIT_SIGNED',
-    label: 'Signed Double Submit HMAC (Chain 3)',
+    labelEn: 'Signed Double Submit HMAC (Chain 3)',
+    labelVi: 'Double Submit ký HMAC (Chain 3)',
     postPath: '/api/lab/protected/double-submit-signed/transfer',
     tone: 'allowed',
   },
   {
     mode: 'ORIGIN_VALIDATION',
-    label: 'Origin Validation (Chain 3)',
+    labelEn: 'Origin Validation (Chain 3)',
+    labelVi: 'Kiểm tra Origin (Chain 3)',
     postPath: '/api/lab/protected/origin/transfer',
     tone: 'warn',
   },
   {
     mode: 'REFERER_VALIDATION',
-    label: 'Referer Validation (Chain 3 — Research)',
+    labelEn: 'Referer Validation (Chain 3 — Research)',
+    labelVi: 'Kiểm tra Referer (Chain 3 — Nghiên cứu)',
     postPath: '/api/lab/protected/referer/transfer',
     tone: 'muted',
   },
   {
     mode: 'FETCH_METADATA',
-    label: 'Fetch Metadata Sec-Fetch-Site (Chain 3)',
+    labelEn: 'Fetch Metadata Sec-Fetch-Site (Chain 3)',
+    labelVi: 'Fetch Metadata Sec-Fetch-Site (Chain 3)',
     postPath: '/api/lab/protected/fetch-metadata/transfer',
     tone: 'warn',
   },
 ];
 
-const VECTORS: { id: AttackVector; label: string; preflight: string; note: string }[] = [
+const VECTORS: {
+  id: AttackVector;
+  labelEn: string;
+  labelVi: string;
+  preflightEn: string;
+  preflightVi: string;
+  noteEn: string;
+  noteVi: string;
+}[] = [
   {
     id: 'form-post',
-    label: 'HTML <form> POST',
-    preflight: 'No CORS preflight',
-    note: 'Classic browser navigation POST; sends cookies under SameSite=None.',
+    labelEn: 'HTML <form> POST',
+    labelVi: 'HTML <form> POST',
+    preflightEn: 'No CORS preflight',
+    preflightVi: 'Không gửi CORS preflight',
+    noteEn: 'Classic browser navigation POST; sends cookies under SameSite=None.',
+    noteVi: 'Kỹ thuật submit form cổ điển; gửi kèm cookie khi SameSite=None.',
   },
   {
     id: 'get-nav',
-    label: 'Top-Level GET Navigation',
-    preflight: 'No CORS preflight',
-    note: 'Demonstrates SameSite=Lax still attaching JSESSIONID on cross-site GET.',
+    labelEn: 'Top-Level GET Navigation',
+    labelVi: 'Chuyển hướng GET cấp cao nhất',
+    preflightEn: 'No CORS preflight',
+    preflightVi: 'Không gửi CORS preflight',
+    noteEn: 'Demonstrates SameSite=Lax still attaching JSESSIONID on cross-site GET.',
+    noteVi: 'Chứng minh SameSite=Lax vẫn gửi kèm JSESSIONID cho lệnh GET xuyên trang.',
   },
   {
     id: 'fetch-simple',
-    label: 'Simple fetch() POST',
-    preflight: 'No CORS preflight',
-    note: 'CORS-safelisted form-urlencoded POST reaches server even though JS cannot read response.',
+    labelEn: 'Simple fetch() POST',
+    labelVi: 'Simple fetch() POST',
+    preflightEn: 'No CORS preflight',
+    preflightVi: 'Không gửi CORS preflight',
+    noteEn: 'CORS-safelisted form-urlencoded POST reaches server even though JS cannot read response.',
+    noteVi: 'Request đơn giản vẫn chạm tới server và đổi dữ liệu dù JS bị CORS chặn đọc response.',
   },
   {
     id: 'fetch-preflight',
-    label: 'Preflighted JSON fetch()',
-    preflight: 'Triggers OPTIONS preflight',
-    note: 'Browser aborts cross-origin JSON + custom header request before execution.',
+    labelEn: 'Preflighted JSON fetch()',
+    labelVi: 'JSON fetch() có Preflight',
+    preflightEn: 'Triggers OPTIONS preflight',
+    preflightVi: 'Kích hoạt CORS OPTIONS preflight',
+    noteEn: 'Browser aborts cross-origin JSON + custom header request before execution.',
+    noteVi: 'Trình duyệt tự hủy request JSON kèm custom header xuyên nguồn trước khi thực thi.',
   },
 ];
 
@@ -120,6 +150,7 @@ const ATTACKER_ORIGIN = 'http://127.0.0.1:5174';
 
 export function AttackLabPage() {
   const { user } = useAuth();
+  const { lang, t } = useI18n();
   const [searchParams] = useSearchParams();
 
   const [accounts, setAccounts] = useState<AccountDto[]>([]);
@@ -133,7 +164,7 @@ export function AttackLabPage() {
   const [targetAccount, setTargetAccount] = useState<string>('');
   const [amount, setAmount] = useState<string>('250.00');
   const [targetMode, setTargetMode] = useState<string>(
-    TARGET_MODES.some((t) => t.mode === initialMode) ? initialMode : 'VULNERABLE',
+    TARGET_MODES.some((tOpt) => tOpt.mode === initialMode) ? initialMode : 'VULNERABLE',
   );
   const [vector, setVector] = useState<AttackVector>('form-post');
   const [contentType, setContentType] = useState<string>('application/x-www-form-urlencoded');
@@ -235,7 +266,7 @@ export function AttackLabPage() {
   }, [user]);
 
   const selectedModeObj =
-    TARGET_MODES.find((t) => t.mode === targetMode) ?? TARGET_MODES[0];
+    TARGET_MODES.find((opt) => opt.mode === targetMode) ?? TARGET_MODES[0];
 
   const resolvedEndpointPath =
     vector === 'get-nav' && selectedModeObj.getPath
@@ -255,9 +286,10 @@ export function AttackLabPage() {
       contentType,
       autoRun: String(autoRun),
       returnOrigin: window.location.origin,
+      lang,
     });
     return `${ATTACKER_ORIGIN}/?${qs.toString()}`;
-  }, [vector, targetFullUrl, victimAccount, targetAccount, amount, noReferrer, contentType, autoRun]);
+  }, [vector, targetFullUrl, victimAccount, targetAccount, amount, noReferrer, contentType, autoRun, lang]);
 
   const payloadPreview = useMemo(() => {
     const from = victimAccount || 'ACC-ALICE-001';
@@ -331,7 +363,7 @@ fetch("${targetFullUrl}", {
         new ApiError({
           status: 400,
           reasonCode: 'INVALID_TRANSFER_REQUEST',
-          message: 'Enter an attack amount greater than 0.00.',
+          message: t('Enter an attack amount greater than 0.00.', 'Nhập số tiền tấn công lớn hơn 0.00.'),
         }),
       );
       return;
@@ -341,7 +373,7 @@ fetch("${targetFullUrl}", {
         new ApiError({
           status: 400,
           reasonCode: 'INVALID_TRANSFER_REQUEST',
-          message: 'Victim and recipient accounts must be distinct.',
+          message: t('Victim and recipient accounts must be distinct.', 'Tài khoản nạn nhân và tài khoản nhận phải khác nhau.'),
         }),
       );
       return;
@@ -367,7 +399,7 @@ fetch("${targetFullUrl}", {
       setError(
         err instanceof ApiError
           ? err
-          : new ApiError({ status: 0, message: 'Failed to create attack simulation.' }),
+          : new ApiError({ status: 0, message: t('Failed to create attack simulation.', 'Không thể khởi tạo mô phỏng tấn công.') }),
       );
     } finally {
       setLaunching(false);
@@ -389,7 +421,7 @@ fetch("${targetFullUrl}", {
       setError(
         err instanceof ApiError
           ? err
-          : new ApiError({ status: 0, message: 'Failed to evaluate simulation result.' }),
+          : new ApiError({ status: 0, message: t('Failed to evaluate simulation result.', 'Không thể đánh giá kết quả mô phỏng.') }),
       );
     } finally {
       setEvaluatingId(null);
@@ -400,16 +432,22 @@ fetch("${targetFullUrl}", {
     return (
       <div>
         <PageHeader
-          title="Attack Lab"
-          description="Configure cross-site browser attack payloads launched from isolated origin 127.0.0.1:5174 and evaluate balance deltas."
+          title={t('Attack Lab', 'Phòng Tấn Công Xuyên Trang')}
+          description={t(
+            'Configure cross-site browser attack payloads launched from isolated origin 127.0.0.1:5174 and evaluate balance deltas.',
+            'Cấu hình payload tấn công xuyên trang từ nguồn tách biệt 127.0.0.1:5174 và đánh giá chênh lệch số dư thực tế.',
+          )}
         />
         <EmptyState
-          title="Authentication required"
-          description="Sign in as a victim account (such as alice) in Banking Simulation so your browser holds an active JSESSIONID cookie before launching a cross-site simulation."
+          title={t('Authentication required', 'Yêu cầu đăng nhập')}
+          description={t(
+            'Sign in as a victim account (such as alice) in Banking Simulation so your browser holds an active JSESSIONID cookie before launching a cross-site simulation.',
+            'Hãy đăng nhập tài khoản nạn nhân (ví dụ alice / Password123!) tại Ngân hàng mô phỏng để trình duyệt có cookie JSESSIONID trước khi phóng tấn công xuyên trang.',
+          )}
           icon={<Crosshair size={18} weight="regular" />}
           action={
             <Link to="/banking" className="soc-btn soc-btn-primary no-underline">
-              Sign in at Banking Simulation
+              {t('Sign in at Banking Simulation', 'Đăng nhập tại Ngân hàng mô phỏng')}
             </Link>
           }
         />
@@ -417,11 +455,16 @@ fetch("${targetFullUrl}", {
     );
   }
 
+  const activeVectorObj = VECTORS.find((v) => v.id === vector);
+
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Cross-Site Attack Lab"
-        description="Launch authentic cross-site requests from http://127.0.0.1:5174 against http://localhost:5173 and evaluate database balance deltas."
+        title={t('Cross-Site Attack Lab', 'Phòng Tấn Công Xuyên Trang (Attack Lab)')}
+        description={t(
+          'Launch authentic cross-site requests from http://127.0.0.1:5174 against http://localhost:5173 and evaluate database balance deltas.',
+          'Phóng request xuyên trang thật từ http://127.0.0.1:5174 nhắm vào http://localhost:5173 và kiểm chứng biến động số dư trong cơ sở dữ liệu.',
+        )}
         actions={
           <button
             type="button"
@@ -429,7 +472,7 @@ fetch("${targetFullUrl}", {
             className="soc-btn soc-btn-secondary"
           >
             <ArrowsClockwise size={16} weight="regular" />
-            <span>Refresh</span>
+            <span>{t('Refresh', 'Làm mới')}</span>
           </button>
         }
       />
@@ -444,11 +487,10 @@ fetch("${targetFullUrl}", {
       )}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* Left: Scenario Configurator */}
         <section className="xl:col-span-6 soc-panel p-5 space-y-4" aria-labelledby="configurator-heading">
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
             <h2 id="configurator-heading" className="text-base font-semibold text-[var(--text-primary)]">
-              Attack Scenario Configurator
+              {t('Attack Scenario Configurator', 'Cấu hình kịch bản tấn công')}
             </h2>
             <Badge tone="danger" mono>
               127.0.0.1:5174 -&gt; localhost:5173
@@ -457,7 +499,7 @@ fetch("${targetFullUrl}", {
 
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 space-y-2">
             <div className="text-xs font-semibold text-[var(--text-primary)]">
-              Quick Demo Presets (1-click fill)
+              {t('Quick Demo Presets (1-click fill)', 'Kịch bản Demo nhanh (chọn 1 click)')}
             </div>
             <div className="flex flex-wrap gap-2">
               <button
@@ -471,7 +513,10 @@ fetch("${targetFullUrl}", {
                 }}
                 className="soc-btn soc-btn-secondary text-xs"
               >
-                1. Exploited under SameSite=Lax (Unsafe GET)
+                {t(
+                  '1. Exploited under SameSite=Lax (Unsafe GET)',
+                  '1. Bị hack dưới SameSite=Lax (Unsafe GET)',
+                )}
               </button>
               <button
                 type="button"
@@ -485,7 +530,10 @@ fetch("${targetFullUrl}", {
                 }}
                 className="soc-btn soc-btn-secondary text-xs"
               >
-                2. Blocked by Production Defense (HTML Form)
+                {t(
+                  '2. Blocked by Production Defense (HTML Form)',
+                  '2. Bị chặn bởi Production (HTML Form)',
+                )}
               </button>
               <button
                 type="button"
@@ -498,7 +546,10 @@ fetch("${targetFullUrl}", {
                 }}
                 className="soc-btn soc-btn-secondary text-xs"
               >
-                3. Blocked by CORS Preflight (JSON fetch)
+                {t(
+                  '3. Blocked by CORS Preflight (JSON fetch)',
+                  '3. Bị CORS Preflight chặn (JSON fetch)',
+                )}
               </button>
             </div>
           </div>
@@ -506,7 +557,7 @@ fetch("${targetFullUrl}", {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="sim-victim" className="soc-label">
-                Victim Account
+                {t('Victim Account', 'Tài khoản nạn nhân')}
               </label>
               <select
                 id="sim-victim"
@@ -524,7 +575,7 @@ fetch("${targetFullUrl}", {
 
             <div>
               <label htmlFor="sim-target" className="soc-label">
-                Recipient Account
+                {t('Recipient Account', 'Tài khoản nhận (Hacker)')}
               </label>
               <select
                 id="sim-target"
@@ -544,7 +595,7 @@ fetch("${targetFullUrl}", {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="sim-amount" className="soc-label">
-                Forged Transfer Amount (USD)
+                {t('Forged Transfer Amount (USD)', 'Số tiền giả mạo (USD)')}
               </label>
               <input
                 id="sim-amount"
@@ -559,7 +610,7 @@ fetch("${targetFullUrl}", {
 
             <div>
               <label htmlFor="sim-mode" className="soc-label">
-                Target Endpoint / Defense Mode
+                {t('Target Endpoint / Defense Mode', 'Endpoint mục tiêu / Cơ chế phòng thủ')}
               </label>
               <select
                 id="sim-mode"
@@ -569,7 +620,7 @@ fetch("${targetFullUrl}", {
               >
                 {TARGET_MODES.map((opt) => (
                   <option key={opt.mode} value={opt.mode}>
-                    {opt.label}
+                    {t(opt.labelEn, opt.labelVi)}
                   </option>
                 ))}
               </select>
@@ -577,7 +628,7 @@ fetch("${targetFullUrl}", {
           </div>
 
           <fieldset className="space-y-2 border-0 p-0 m-0">
-            <legend className="soc-label">Browser Attack Vector</legend>
+            <legend className="soc-label">{t('Browser Attack Vector', 'Vector tấn công trình duyệt')}</legend>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {VECTORS.map((v) => {
                 const selected = vector === v.id;
@@ -595,13 +646,13 @@ fetch("${targetFullUrl}", {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-[var(--text-primary)]">
-                        {v.label}
+                        {t(v.labelEn, v.labelVi)}
                       </span>
                       <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
                         {v.id}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-[var(--text-muted)]">{v.note}</p>
+                    <p className="mt-1 text-xs text-[var(--text-muted)]">{t(v.noteEn, v.noteVi)}</p>
                   </button>
                 );
               })}
@@ -611,7 +662,7 @@ fetch("${targetFullUrl}", {
           {vector === 'form-post' && (
             <div>
               <label htmlFor="sim-enctype" className="soc-label">
-                Form Content-Type (enctype)
+                {t('Form Content-Type (enctype)', 'Định dạng Form Content-Type (enctype)')}
               </label>
               <select
                 id="sim-enctype"
@@ -637,11 +688,13 @@ fetch("${targetFullUrl}", {
               />
               <span>
                 <strong className="text-[var(--text-primary)]">
-                  Suppress Referer header (<code className="font-mono-tabular">noReferrer=true</code>)
+                  {t('Suppress Referer header (noReferrer=true)', 'Ẩn header Referer (noReferrer=true)')}
                 </strong>
                 <span className="block text-[var(--text-muted)]">
-                  Injects <code className="font-mono-tabular">&lt;meta name=&quot;referrer&quot; content=&quot;no-referrer&quot;&gt;</code> on{' '}
-                  <code className="font-mono-tabular">127.0.0.1:5174</code> to test TC13 Referer validation and missing-Referer bypass.
+                  {t(
+                    'Injects <meta name="referrer" content="no-referrer"> on 127.0.0.1:5174 to test TC13 Referer validation and missing-Referer bypass.',
+                    'Chèn <meta name="referrer" content="no-referrer"> trên 127.0.0.1:5174 để kiểm thử TC13 và lỗi thiếu Referer.',
+                  )}
                 </span>
               </span>
             </label>
@@ -656,10 +709,13 @@ fetch("${targetFullUrl}", {
               />
               <span>
                 <strong className="text-[var(--text-primary)]">
-                  Auto-execute on attacker page load (<code className="font-mono-tabular">autoRun=true</code>)
+                  {t('Auto-execute on attacker page load (autoRun=true)', 'Tự động thực thi khi mở trang hacker (autoRun=true)')}
                 </strong>
                 <span className="block text-[var(--text-muted)]">
-                  Leave unchecked to review loaded parameters on the attacker page before clicking Execute.
+                  {t(
+                    'Leave unchecked to review loaded parameters on the attacker page before clicking Execute.',
+                    'Bỏ chọn nếu muốn xem trước tham số trên trang hacker rồi tự bấm nút Execute.',
+                  )}
                 </span>
               </span>
             </label>
@@ -675,8 +731,8 @@ fetch("${targetFullUrl}", {
               <ArrowSquareOut size={16} weight="regular" />
               <span>
                 {launching
-                  ? 'Creating Simulation...'
-                  : 'Launch Cross-Site Attack (127.0.0.1:5174)'}
+                  ? t('Creating Simulation...', 'Đang tạo mô phỏng...')
+                  : t('Launch Cross-Site Attack (127.0.0.1:5174)', 'Phóng tấn công xuyên trang (127.0.0.1:5174)')}
               </span>
             </button>
 
@@ -690,8 +746,8 @@ fetch("${targetFullUrl}", {
                 <Scales size={16} weight="regular" />
                 <span>
                   {evaluatingId === activeSimulation.id
-                    ? 'Evaluating...'
-                    : `Evaluate Result (#${activeSimulation.id})`}
+                    ? t('Evaluating...', 'Đang đánh giá...')
+                    : t(`Evaluate Result (#${activeSimulation.id})`, `Đánh giá kết quả (#${activeSimulation.id})`)}
                 </span>
               </button>
             )}
@@ -699,7 +755,7 @@ fetch("${targetFullUrl}", {
 
           {lastLaunchUrl && (
             <div className="text-xs text-[var(--text-muted)]">
-              Popup blocked? Open manually:{' '}
+              {t('Popup blocked? Open manually:', 'Bị chặn popup? Mở thủ công:')}{' '}
               <a
                 href={lastLaunchUrl}
                 target="_blank"
@@ -712,14 +768,13 @@ fetch("${targetFullUrl}", {
           )}
         </section>
 
-        {/* Right: Live Payload Preview & Active Evaluation */}
         <section className="xl:col-span-6 space-y-4" aria-labelledby="preview-heading">
           <div className="soc-panel p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
               <div className="flex items-center gap-2">
                 <Code size={18} weight="regular" className="text-[var(--accent)]" />
                 <h2 id="preview-heading" className="text-base font-semibold text-[var(--text-primary)]">
-                  Live Generated Payload Preview
+                  {t('Live Generated Payload Preview', 'Xem trước mã Payload tấn công')}
                 </h2>
               </div>
               <Badge tone={selectedModeObj.tone} mono>
@@ -729,7 +784,7 @@ fetch("${targetFullUrl}", {
 
             <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
               <div className="soc-elevated p-2.5">
-                <div className="text-[var(--text-muted)]">Target URL</div>
+                <div className="text-[var(--text-muted)]">{t('Target URL', 'URL mục tiêu')}</div>
                 <div className="font-mono-tabular text-[var(--text-primary)] break-all mt-0.5">
                   {targetFullUrl}
                 </div>
@@ -737,7 +792,7 @@ fetch("${targetFullUrl}", {
               <div className="soc-elevated p-2.5">
                 <div className="text-[var(--text-muted)]">CORS Preflight</div>
                 <div className="font-mono-tabular text-[var(--text-primary)] mt-0.5">
-                  {VECTORS.find((v) => v.id === vector)?.preflight}
+                  {activeVectorObj ? t(activeVectorObj.preflightEn, activeVectorObj.preflightVi) : '—'}
                 </div>
               </div>
             </div>
@@ -751,28 +806,28 @@ fetch("${targetFullUrl}", {
             <div className="soc-panel p-5 space-y-3" aria-live="polite">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                  Simulation #{activeSimulation.id} Evaluation
+                  {t(`Simulation #${activeSimulation.id} Evaluation`, `Đánh giá Mô phỏng #${activeSimulation.id}`)}
                 </h3>
                 <DecisionBadge decision={activeSimulation.verdict} />
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
                 <div className="soc-elevated p-2.5">
-                  <div className="text-[var(--text-muted)]">Before</div>
+                  <div className="text-[var(--text-muted)]">{t('Before', 'Trước tấn công')}</div>
                   <div className="font-mono-tabular font-semibold text-[var(--text-primary)] mt-0.5">
                     {formatCurrency(activeSimulation.victimBalanceBefore)}
                   </div>
                 </div>
                 <div className="soc-elevated p-2.5">
-                  <div className="text-[var(--text-muted)]">After</div>
+                  <div className="text-[var(--text-muted)]">{t('After', 'Sau tấn công')}</div>
                   <div className="font-mono-tabular font-semibold text-[var(--text-primary)] mt-0.5">
                     {activeSimulation.victimBalanceAfter !== null
                       ? formatCurrency(activeSimulation.victimBalanceAfter)
-                      : 'Pending eval'}
+                      : t('Pending eval', 'Chờ đánh giá')}
                   </div>
                 </div>
                 <div className="soc-elevated p-2.5">
-                  <div className="text-[var(--text-muted)]">HTTP Status</div>
+                  <div className="text-[var(--text-muted)]">{t('HTTP Status', 'Mã HTTP')}</div>
                   <div className="mt-0.5">
                     {activeSimulation.httpStatus ? (
                       <HttpStatusBadge status={activeSimulation.httpStatus} />
@@ -782,7 +837,7 @@ fetch("${targetFullUrl}", {
                   </div>
                 </div>
                 <div className="soc-elevated p-2.5">
-                  <div className="text-[var(--text-muted)]">Reason Code</div>
+                  <div className="text-[var(--text-muted)]">{t('Reason Code', 'Mã lý do')}</div>
                   <div className="font-mono-tabular text-[var(--text-primary)] mt-0.5 truncate">
                     {activeSimulation.reasonCode ?? '—'}
                   </div>
@@ -793,8 +848,10 @@ fetch("${targetFullUrl}", {
                 <p className="text-xs text-[var(--text-muted)] flex items-center gap-1.5">
                   <Warning size={15} weight="regular" className="text-[var(--sem-warn-fg)] shrink-0" />
                   <span>
-                    Execute the attack on <code className="font-mono-tabular">127.0.0.1:5174</code>, then click
-                    &quot;Evaluate Result&quot; to compare victim balance and correlate the recorded SecurityEvent.
+                    {t(
+                      'Execute the attack on 127.0.0.1:5174, then click "Evaluate Result" to compare victim balance and correlate the recorded SecurityEvent.',
+                      'Hãy thực thi tấn công trên tab 127.0.0.1:5174, sau đó quay lại bấm "Đánh giá kết quả" để đối chiếu số dư nạn nhân và liên kết SecurityEvent.',
+                    )}
                   </span>
                 </p>
               ) : (
@@ -802,7 +859,8 @@ fetch("${targetFullUrl}", {
                   <span className="flex items-center gap-1.5 text-[var(--text-muted)]">
                     <CheckCircle size={15} weight="regular" className="text-[var(--sem-allowed-fg)]" />
                     <span>
-                      Verdict persisted: <strong className="font-mono-tabular text-[var(--text-primary)]">{activeSimulation.verdict}</strong>
+                      {t('Verdict persisted:', 'Đã lưu kết luận:')}{' '}
+                      <strong className="font-mono-tabular text-[var(--text-primary)]">{activeSimulation.verdict}</strong>
                     </span>
                   </span>
                   {activeSimulation.securityEventId && (
@@ -810,7 +868,7 @@ fetch("${targetFullUrl}", {
                       to={`/inspector?eventId=${activeSimulation.securityEventId}`}
                       className="font-mono-tabular text-[var(--accent)] no-underline hover:underline"
                     >
-                      Inspect Event #{activeSimulation.securityEventId}
+                      {t(`Inspect Event #${activeSimulation.securityEventId}`, `Soi Event #${activeSimulation.securityEventId}`)}
                     </Link>
                   )}
                 </div>
@@ -820,14 +878,13 @@ fetch("${targetFullUrl}", {
         </section>
       </div>
 
-      {/* Simulation History Table */}
       <section className="soc-panel overflow-hidden" aria-labelledby="sim-history-heading">
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
           <h2 id="sim-history-heading" className="text-sm font-semibold text-[var(--text-primary)]">
-            Simulation History
+            {t('Simulation History', 'Lịch sử mô phỏng tấn công')}
           </h2>
           <span className="font-mono-tabular text-xs text-[var(--text-muted)]">
-            {simulations.length} simulations
+            {simulations.length} {t('simulations', 'lần mô phỏng')}
           </span>
         </div>
 
@@ -836,8 +893,11 @@ fetch("${targetFullUrl}", {
         ) : simulations.length === 0 ? (
           <div className="p-4">
             <EmptyState
-              title="No attack simulations recorded yet"
-              description="Configure a target endpoint and browser vector above, click Launch Cross-Site Attack (127.0.0.1:5174), and evaluate the balance delta."
+              title={t('No attack simulations recorded yet', 'Chưa có mô phỏng tấn công nào')}
+              description={t(
+                'Configure a target endpoint and browser vector above, click Launch Cross-Site Attack (127.0.0.1:5174), and evaluate the balance delta.',
+                'Chọn 1 nút Preset nhanh ở trên, bấm Phóng tấn công xuyên trang (127.0.0.1:5174) và bấm Đánh giá kết quả để ghi nhận.',
+              )}
             />
           </div>
         ) : (
@@ -846,32 +906,26 @@ fetch("${targetFullUrl}", {
               <thead>
                 <tr>
                   <th>ID</th>
-                  <th>Timestamp</th>
-                  <th>Target Mode</th>
+                  <th>{t('Timestamp', 'Thời gian')}</th>
+                  <th>{t('Target Mode', 'Chế độ mục tiêu')}</th>
                   <th>Vector</th>
-                  <th>Accounts</th>
-                  <th>Amount</th>
-                  <th>Balance Delta</th>
-                  <th>Verdict</th>
-                  <th>Event / Reason</th>
-                  <th>Action</th>
+                  <th>{t('Accounts', 'Tài khoản')}</th>
+                  <th>{t('Amount', 'Số tiền')}</th>
+                  <th>{t('Balance Delta', 'Biến động số dư')}</th>
+                  <th>{t('Verdict', 'Kết quả')}</th>
+                  <th>{t('Event / Reason', 'Sự kiện / Lý do')}</th>
+                  <th>{t('Action', 'Thao tác')}</th>
                 </tr>
               </thead>
               <tbody>
                 {simulations.map((sim) => (
                   <tr key={sim.id}>
-                    <td className="font-mono-tabular text-xs text-[var(--text-muted)]">
-                      #{sim.id}
-                    </td>
+                    <td className="font-mono-tabular text-xs text-[var(--text-muted)]">#{sim.id}</td>
                     <td className="font-mono-tabular text-xs text-[var(--text-muted)]">
                       {formatTimestamp(sim.createdAt)}
                     </td>
-                    <td className="font-mono-tabular text-xs text-[var(--text-primary)]">
-                      {sim.targetMode}
-                    </td>
-                    <td className="font-mono-tabular text-xs text-[var(--text-muted)]">
-                      {sim.attackVector}
-                    </td>
+                    <td className="font-mono-tabular text-xs text-[var(--text-primary)]">{sim.targetMode}</td>
+                    <td className="font-mono-tabular text-xs text-[var(--text-muted)]">{sim.attackVector}</td>
                     <td className="font-mono-tabular text-xs text-[var(--text-primary)]">
                       {sim.victimAccountNumber} -&gt; {sim.targetAccountNumber}
                     </td>
@@ -880,9 +934,7 @@ fetch("${targetFullUrl}", {
                     </td>
                     <td className="font-mono-tabular text-xs text-[var(--text-primary)]">
                       {formatCurrency(sim.victimBalanceBefore)} -&gt;{' '}
-                      {sim.victimBalanceAfter !== null
-                        ? formatCurrency(sim.victimBalanceAfter)
-                        : '—'}
+                      {sim.victimBalanceAfter !== null ? formatCurrency(sim.victimBalanceAfter) : '—'}
                     </td>
                     <td>
                       <DecisionBadge decision={sim.verdict} />
@@ -909,10 +961,10 @@ fetch("${targetFullUrl}", {
                         className="soc-btn soc-btn-secondary py-1 px-2.5 text-xs"
                       >
                         {evaluatingId === sim.id
-                          ? 'Evaluating...'
+                          ? t('Evaluating...', 'Đang đánh giá...')
                           : sim.verdict === 'PENDING'
-                            ? 'Evaluate Result'
-                            : 'Re-evaluate'}
+                            ? t('Evaluate Result', 'Đánh giá')
+                            : t('Re-evaluate', 'Đánh giá lại')}
                       </button>
                     </td>
                   </tr>

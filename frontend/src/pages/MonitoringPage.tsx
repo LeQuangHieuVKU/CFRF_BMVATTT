@@ -13,6 +13,7 @@ import {
 import { ArrowsClockwise, ChartBar } from '@phosphor-icons/react';
 import { apiRequest, ApiError } from '../api/client';
 import { useAuth } from '../context/useAuth';
+import { useI18n } from '../context/useI18n';
 import type { MonitoringSummaryDto } from '../types/api';
 import {
   Badge,
@@ -24,6 +25,7 @@ import {
 
 export function MonitoringPage() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const [summary, setSummary] = useState<MonitoringSummaryDto | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<ApiError | null>(null);
@@ -97,16 +99,22 @@ export function MonitoringPage() {
     return (
       <div>
         <PageHeader
-          title="Security Monitoring"
-          description="Authentic database-aggregated CSRF metrics, rejection reasons, and protection mode distributions."
+          title={t('Security Monitoring', 'Giám sát Bảo mật (Monitoring)')}
+          description={t(
+            'Authentic database-aggregated CSRF metrics, rejection reasons, and protection mode distributions.',
+            'Các chỉ số CSRF tổng hợp trực tiếp từ cơ sở dữ liệu, phân bố mã lý do từ chối và chế độ phòng thủ.',
+          )}
         />
         <EmptyState
-          title="Authentication required"
-          description="Sign in at Banking Simulation to view real-time telemetry aggregations from security_events."
+          title={t('Authentication required', 'Yêu cầu đăng nhập')}
+          description={t(
+            'Sign in at Banking Simulation to view real-time telemetry aggregations from security_events.',
+            'Hãy đăng nhập tại Ngân hàng mô phỏng để xem thống kê trực tiếp từ bảng security_events.',
+          )}
           icon={<ChartBar size={18} weight="regular" />}
           action={
             <Link to="/banking" className="soc-btn soc-btn-primary no-underline">
-              Open Banking Simulation
+              {t('Open Banking Simulation', 'Mở Ngân hàng mô phỏng')}
             </Link>
           }
         />
@@ -117,8 +125,11 @@ export function MonitoringPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Security Monitoring"
-        description="Live KPI counters and distribution charts aggregated exclusively from persisted security_events records."
+        title={t('Security Monitoring', 'Giám sát Bảo mật (Monitoring)')}
+        description={t(
+          'Live KPI counters and distribution charts aggregated exclusively from persisted security_events records.',
+          'Bộ đếm KPI và biểu đồ phân bố được tổng hợp hoàn toàn từ dữ liệu thật trong bảng security_events.',
+        )}
         actions={
           <button
             type="button"
@@ -126,7 +137,7 @@ export function MonitoringPage() {
             className="soc-btn soc-btn-secondary"
           >
             <ArrowsClockwise size={16} weight="regular" />
-            <span>Refresh Telemetry</span>
+            <span>{t('Refresh Telemetry', 'Làm mới số liệu')}</span>
           </button>
         }
       />
@@ -144,57 +155,61 @@ export function MonitoringPage() {
         <SkeletonCards count={6} />
       ) : !summary || summary.totalRequests === 0 ? (
         <EmptyState
-          title="No telemetry events recorded yet"
-          description="Zero rows exist in security_events. All charts remain empty until you execute transfers in Banking Simulation, run probes in Protection Lab, or trigger attacks in Attack Lab."
+          title={t('No telemetry events recorded yet', 'Chưa có dữ liệu giám sát nào')}
+          description={t(
+            'Zero rows exist in security_events. All charts remain empty until you execute transfers in Banking Simulation, run probes in Protection Lab, or trigger attacks in Attack Lab.',
+            'Bảng security_events đang trống. Hãy thực hiện chuyển tiền, chạy thử nghiệm phòng thủ hoặc mô phỏng tấn công để biểu đồ cập nhật dữ liệu thật.',
+          )}
           icon={<ChartBar size={18} weight="regular" />}
           action={
             <div className="flex flex-wrap gap-2">
               <Link to="/protection-lab" className="soc-btn soc-btn-primary no-underline">
-                Run Protection Probes
+                {t('Run Protection Probes', 'Chạy thử Phòng thủ')}
               </Link>
               <Link to="/attack-lab" className="soc-btn soc-btn-secondary no-underline">
-                Open Attack Lab
+                {t('Open Attack Lab', 'Mở Phòng tấn công')}
               </Link>
             </div>
           }
         />
       ) : (
         <>
-          {/* Authentic KPI Cards */}
           <section
             className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
-            aria-label="Monitoring KPIs"
+            aria-label={t('Monitoring KPIs', 'Chỉ số giám sát KPI')}
           >
-            <KpiCard label="Total Requests" value={summary.totalRequests} tone="neutral" />
-            <KpiCard label="Accepted (Allowed)" value={summary.acceptedRequests} tone="allowed" />
-            <KpiCard label="Rejected (Blocked)" value={summary.rejectedRequests} tone="danger" />
-            <KpiCard label="Missing CSRF Token" value={summary.missingTokenCount} tone="warn" />
+            <KpiCard label={t('Total Requests', 'Tổng request')} value={summary.totalRequests} tone="neutral" />
+            <KpiCard label={t('Accepted (Allowed)', 'Được phép (Allowed)')} value={summary.acceptedRequests} tone="allowed" />
+            <KpiCard label={t('Rejected (Blocked)', 'Bị chặn (Rejected)')} value={summary.rejectedRequests} tone="danger" />
+            <KpiCard label={t('Missing CSRF Token', 'Thiếu CSRF Token')} value={summary.missingTokenCount} tone="warn" />
             <KpiCard
-              label="Invalid / Mismatched"
+              label={t('Invalid / Mismatched', 'Token sai / lệch')}
               value={summary.invalidOrMismatchedTokenCount}
               tone="danger"
             />
             <KpiCard
-              label="Origin / Header Blocks"
+              label={t('Origin / Header Blocks', 'Chặn Origin / Header')}
               value={summary.untrustedOriginCount}
               tone="warn"
             />
           </section>
 
-          {/* Recharts Charts Grid */}
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <section className="soc-panel p-5 space-y-4" aria-labelledby="reasons-chart-heading">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 id="reasons-chart-heading" className="text-base font-semibold text-[var(--text-primary)]">
-                    Events by Reason Code
+                    {t('Events by Reason Code', 'Sự kiện theo Mã lý do (Reason Code)')}
                   </h2>
                   <p className="text-xs text-[var(--text-muted)]">
-                    Exact distribution of standardized reason_code outcomes
+                    {t(
+                      'Exact distribution of standardized reason_code outcomes',
+                      'Phân bố chính xác các mã kết quả chuẩn hóa trong cơ sở dữ liệu',
+                    )}
                   </p>
                 </div>
                 <Badge tone="muted" mono>
-                  {reasonChartData.length} codes
+                  {reasonChartData.length} {t('codes', 'mã')}
                 </Badge>
               </div>
 
@@ -228,15 +243,11 @@ export function MonitoringPage() {
                         fontSize: '12px',
                       }}
                     />
-                    <Bar dataKey="count" name="Events" radius={[0, 4, 4, 0]}>
+                    <Bar dataKey="count" name={t('Events', 'Số sự kiện')} radius={[0, 4, 4, 0]}>
                       {reasonChartData.map((entry) => (
                         <Cell
                           key={entry.name}
-                          fill={
-                            entry.name === 'VALID'
-                              ? 'var(--chart-allowed)'
-                              : 'var(--chart-rejected)'
-                          }
+                          fill={entry.name === 'VALID' ? 'var(--chart-allowed)' : 'var(--chart-rejected)'}
                         />
                       ))}
                     </Bar>
@@ -249,14 +260,17 @@ export function MonitoringPage() {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 id="modes-chart-heading" className="text-base font-semibold text-[var(--text-primary)]">
-                    Events by Protection Mode
+                    {t('Events by Protection Mode', 'Sự kiện theo Chế độ phòng thủ')}
                   </h2>
                   <p className="text-xs text-[var(--text-muted)]">
-                    Total recorded traffic across lab chains and production banking
+                    {t(
+                      'Total recorded traffic across lab chains and production banking',
+                      'Tổng lưu lượng đã ghi qua các chuỗi lab và ngân hàng Production',
+                    )}
                   </p>
                 </div>
                 <Badge tone="muted" mono>
-                  {modeChartData.length} modes
+                  {modeChartData.length} {t('modes', 'chế độ')}
                 </Badge>
               </div>
 
@@ -290,7 +304,7 @@ export function MonitoringPage() {
                         fontSize: '12px',
                       }}
                     />
-                    <Bar dataKey="count" name="Events" radius={[0, 4, 4, 0]}>
+                    <Bar dataKey="count" name={t('Events', 'Số sự kiện')} radius={[0, 4, 4, 0]}>
                       {modeChartData.map((entry) => (
                         <Cell
                           key={entry.name}
@@ -310,21 +324,20 @@ export function MonitoringPage() {
             </section>
           </div>
 
-          {/* Exact Tabular Breakdown */}
           <section className="soc-panel overflow-hidden" aria-labelledby="breakdown-table-heading">
             <div className="border-b border-[var(--border-subtle)] px-4 py-3">
               <h2 id="breakdown-table-heading" className="text-sm font-semibold text-[var(--text-primary)]">
-                Exact Reason Code Breakdown
+                {t('Exact Reason Code Breakdown', 'Bảng phân rã chi tiết theo Mã lý do')}
               </h2>
             </div>
             <div className="overflow-x-auto">
               <table className="soc-table">
                 <thead>
                   <tr>
-                    <th>Reason Code</th>
-                    <th>Event Count</th>
-                    <th>Share of Total</th>
-                    <th>Inspect</th>
+                    <th>{t('Reason Code', 'Mã lý do')}</th>
+                    <th>{t('Event Count', 'Số lượng')}</th>
+                    <th>{t('Share of Total', 'Tỷ trọng')}</th>
+                    <th>{t('Inspect', 'Kiểm tra')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -335,21 +348,17 @@ export function MonitoringPage() {
                         : '0.0';
                     return (
                       <tr key={row.name}>
-                        <td className="font-mono-tabular text-xs text-[var(--text-primary)]">
-                          {row.name}
-                        </td>
+                        <td className="font-mono-tabular text-xs text-[var(--text-primary)]">{row.name}</td>
                         <td className="font-mono-tabular text-xs font-semibold text-[var(--text-primary)]">
                           {row.count}
                         </td>
-                        <td className="font-mono-tabular text-xs text-[var(--text-muted)]">
-                          {pct}%
-                        </td>
+                        <td className="font-mono-tabular text-xs text-[var(--text-muted)]">{pct}%</td>
                         <td>
                           <Link
                             to="/inspector"
                             className="text-xs text-[var(--accent)] no-underline hover:underline"
                           >
-                            View in Inspector
+                            {t('View in Inspector', 'Xem trong Inspector')}
                           </Link>
                         </td>
                       </tr>
@@ -386,9 +395,7 @@ function KpiCard({
   return (
     <div className="soc-panel p-4">
       <div className="text-xs text-[var(--text-muted)]">{label}</div>
-      <div className={`mt-1.5 font-mono-tabular text-2xl font-semibold ${color}`}>
-        {value}
-      </div>
+      <div className={`mt-1.5 font-mono-tabular text-2xl font-semibold ${color}`}>{value}</div>
     </div>
   );
 }

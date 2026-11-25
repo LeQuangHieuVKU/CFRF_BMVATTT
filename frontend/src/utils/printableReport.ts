@@ -1,3 +1,4 @@
+import type { Language } from '../context/useI18n';
 import type {
   CookiePolicyDto,
   ModeComparisonDto,
@@ -16,6 +17,7 @@ function esc(value: string | number | null | undefined): string {
 }
 
 export interface PrintableReportPayload {
+  lang?: Language;
   generatedAt: string;
   generatedBy: string;
   cookiePolicy: CookiePolicyDto | null;
@@ -26,6 +28,9 @@ export interface PrintableReportPayload {
 }
 
 export function buildPrintableHtmlReport(data: PrintableReportPayload): string {
+  const isVi = data.lang === 'vi';
+  const tr = (en: string, vi: string) => (isVi ? vi : en);
+
   const passed = data.cases.filter((c) => c.latestStatus === 'PASS').length;
   const failed = data.cases.filter((c) => c.latestStatus === 'FAIL').length;
   const notRun = data.cases.filter((c) => c.latestStatus === 'NOT_RUN').length;
@@ -59,7 +64,10 @@ export function buildPrintableHtmlReport(data: PrintableReportPayload): string {
 
   const runRows =
     data.runs.length === 0
-      ? `<tr><td colspan="7" class="muted">No manual or linked verification runs recorded in security_test_runs yet.</td></tr>`
+      ? `<tr><td colspan="7" class="muted">${tr(
+          'No manual or linked verification runs recorded in security_test_runs yet.',
+          'Chưa có lượt kiểm thử nào được ghi nhận trong bảng security_test_runs.',
+        )}</td></tr>`
       : data.runs
           .map(
             (r) => `<tr>
@@ -75,16 +83,16 @@ export function buildPrintableHtmlReport(data: PrintableReportPayload): string {
           .join('\n');
 
   return `<!doctype html>
-<html lang="en">
+<html lang="${isVi ? 'vi' : 'en'}">
 <head>
   <meta charset="utf-8" />
-  <title>CSRF Security Lab — Verification &amp; Evaluation Report</title>
+  <title>${tr('CSRF Security Lab — Verification & Evaluation Report', 'CSRF Security Lab — Báo cáo Kiểm thử & Đánh giá Bảo mật')}</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 32px;
-      font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+      font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
       color: #111827;
       background: #ffffff;
       line-height: 1.5;
@@ -129,39 +137,42 @@ export function buildPrintableHtmlReport(data: PrintableReportPayload): string {
 </head>
 <body>
   <div class="print-bar">
-    <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+    <button class="print-btn" onclick="window.print()">${tr('Print / Save as PDF', 'In / Lưu thành PDF')}</button>
   </div>
 
   <header class="header">
     <div>
-      <h1>CSRF Security Lab — Security Evaluation &amp; Test Report</h1>
-      <div class="meta">Authentic database-backed evidence report (zero fabricated telemetry, zero logged raw secrets/fingerprints)</div>
+      <h1>${tr('CSRF Security Lab — Security Evaluation & Test Report', 'CSRF Security Lab — Báo cáo Kiểm thử & Đánh giá Bảo mật')}</h1>
+      <div class="meta">${tr(
+        'Authentic database-backed evidence report (zero fabricated telemetry, zero logged raw secrets/fingerprints)',
+        'Báo cáo bằng chứng thực tế từ cơ sở dữ liệu (không dữ liệu giả lập, tuyệt đối không lưu/xuất secret hay fingerprint)',
+      )}</div>
     </div>
     <div class="meta mono" style="text-align:right">
-      <div>Generated: ${esc(data.generatedAt)}</div>
-      <div>Operator: ${esc(data.generatedBy)}</div>
-      <div>Active SameSite: ${esc(data.cookiePolicy?.configuredSameSite ?? 'Lax')}</div>
+      <div>${tr('Generated:', 'Thời gian tạo:')} ${esc(data.generatedAt)}</div>
+      <div>${tr('Operator:', 'Người thực hiện:')} ${esc(data.generatedBy)}</div>
+      <div>${tr('Active SameSite:', 'Chế độ SameSite:')} ${esc(data.cookiePolicy?.configuredSameSite ?? 'Lax')}</div>
     </div>
   </header>
 
-  <h2>1. Executive Telemetry Summary (Real Recorded Events)</h2>
+  <h2>${tr('1. Executive Telemetry Summary (Real Recorded Events)', '1. Tổng hợp Dữ liệu Giám sát (Sự kiện thực tế)')}</h2>
   <div class="kpi-grid">
-    <div class="kpi"><div class="kpi-label">Total Recorded HTTP Events</div><div class="kpi-val mono">${data.summary?.totalRequests ?? 0}</div></div>
-    <div class="kpi"><div class="kpi-label">Accepted / Rejected</div><div class="kpi-val mono">${data.summary?.acceptedRequests ?? 0} / ${data.summary?.rejectedRequests ?? 0}</div></div>
-    <div class="kpi"><div class="kpi-label">Missing / Invalid Tokens</div><div class="kpi-val mono">${data.summary?.missingTokenCount ?? 0} / ${data.summary?.invalidOrMismatchedTokenCount ?? 0}</div></div>
-    <div class="kpi"><div class="kpi-label">Catalog Pass / Fail / Pending</div><div class="kpi-val mono">${passed} / ${failed} / ${notRun}</div></div>
+    <div class="kpi"><div class="kpi-label">${tr('Total Recorded HTTP Events', 'Tổng sự kiện HTTP đã ghi')}</div><div class="kpi-val mono">${data.summary?.totalRequests ?? 0}</div></div>
+    <div class="kpi"><div class="kpi-label">${tr('Accepted / Rejected', 'Cho phép / Bị chặn')}</div><div class="kpi-val mono">${data.summary?.acceptedRequests ?? 0} / ${data.summary?.rejectedRequests ?? 0}</div></div>
+    <div class="kpi"><div class="kpi-label">${tr('Missing / Invalid Tokens', 'Thiếu / Sai Token')}</div><div class="kpi-val mono">${data.summary?.missingTokenCount ?? 0} / ${data.summary?.invalidOrMismatchedTokenCount ?? 0}</div></div>
+    <div class="kpi"><div class="kpi-label">${tr('Catalog Pass / Fail / Pending', 'Đạt / Lỗi / Chưa chạy')}</div><div class="kpi-val mono">${passed} / ${failed} / ${notRun}</div></div>
   </div>
 
-  <h2>2. Vulnerable vs. Protected Mode Comparison</h2>
+  <h2>${tr('2. Vulnerable vs. Protected Mode Comparison', '2. So sánh Chế độ Lỗ hổng vs. Phòng thủ')}</h2>
   <table>
     <thead>
       <tr>
-        <th>Protection Mode</th>
-        <th class="num">Total Events</th>
-        <th class="num">Allowed</th>
-        <th class="num">Rejected</th>
-        <th class="num">Exploited Sims</th>
-        <th class="num">Blocked Sims</th>
+        <th>${tr('Protection Mode', 'Chế độ phòng thủ')}</th>
+        <th class="num">${tr('Total Events', 'Tổng sự kiện')}</th>
+        <th class="num">${tr('Allowed', 'Cho phép')}</th>
+        <th class="num">${tr('Rejected', 'Bị chặn')}</th>
+        <th class="num">${tr('Exploited Sims', 'Bị hack')}</th>
+        <th class="num">${tr('Blocked Sims', 'Đã chặn')}</th>
       </tr>
     </thead>
     <tbody>
@@ -169,16 +180,16 @@ export function buildPrintableHtmlReport(data: PrintableReportPayload): string {
     </tbody>
   </table>
 
-  <h2>3. Formal Security Test Catalog (TC01–TC15)</h2>
+  <h2>${tr('3. Formal Security Test Catalog (TC01–TC15)', '3. Danh mục Ca kiểm thử Bảo mật (TC01–TC15)')}</h2>
   <table>
     <thead>
       <tr>
         <th>Test ID</th>
-        <th>Category</th>
-        <th>Title &amp; Objective</th>
-        <th>Expected</th>
-        <th>Latest Status</th>
-        <th>Actual HTTP</th>
+        <th>${tr('Category', 'Nhóm')}</th>
+        <th>${tr('Title & Objective', 'Tên & Mục tiêu')}</th>
+        <th>${tr('Expected', 'Kỳ vọng')}</th>
+        <th>${tr('Latest Status', 'Trạng thái')}</th>
+        <th>${tr('Actual HTTP', 'HTTP thực tế')}</th>
         <th>Event ID</th>
       </tr>
     </thead>
@@ -187,17 +198,17 @@ export function buildPrintableHtmlReport(data: PrintableReportPayload): string {
     </tbody>
   </table>
 
-  <h2>4. Recorded Verification Runs</h2>
+  <h2>${tr('4. Recorded Verification Runs', '4. Lịch sử Các lượt Kiểm thử Đã ghi nhận')}</h2>
   <table>
     <thead>
       <tr>
-        <th>Run</th>
+        <th>${tr('Run', 'Lượt')}</th>
         <th>Test ID</th>
-        <th>Status</th>
+        <th>${tr('Status', 'Trạng thái')}</th>
         <th>HTTP</th>
         <th>Event ID</th>
-        <th>Environment</th>
-        <th>Evidence Notes</th>
+        <th>${tr('Environment', 'Môi trường')}</th>
+        <th>${tr('Evidence Notes', 'Ghi chú bằng chứng')}</th>
       </tr>
     </thead>
     <tbody>
@@ -206,9 +217,11 @@ export function buildPrintableHtmlReport(data: PrintableReportPayload): string {
   </table>
 
   <div class="notice">
-    <strong>Security Logging Hygiene Statement:</strong> All telemetry aggregated in this report originates from <code>security_events</code>,
-    which persists only boolean presence flags (<code>session_cookie_present</code>, <code>csrf_cookie_present</code>, <code>csrf_token_submitted</code>)
-    and safe HTTP metadata. No raw passwords, session IDs, CSRF tokens, or derived cryptographic fingerprints are stored or exported.
+    <strong>${tr('Security Logging Hygiene Statement:', 'Cam kết Vệ sinh Ghi nhật ký Bảo mật:')}</strong>
+    ${tr(
+      'All telemetry aggregated in this report originates from <code>security_events</code>, which persists only boolean presence flags (<code>session_cookie_present</code>, <code>csrf_cookie_present</code>, <code>csrf_token_submitted</code>) and safe HTTP metadata. No raw passwords, session IDs, CSRF tokens, or derived cryptographic fingerprints are stored or exported.',
+      'Toàn bộ số liệu trong báo cáo được tổng hợp trực tiếp từ bảng <code>security_events</code>, chỉ lưu cờ hiện diện boolean (<code>session_cookie_present</code>, <code>csrf_cookie_present</code>, <code>csrf_token_submitted</code>) và metadata HTTP an toàn. Tuyệt đối không lưu trữ hay xuất mật khẩu, mã phiên, CSRF token thô hoặc fingerprint dẫn xuất.',
+    )}
   </div>
 </body>
 </html>`;

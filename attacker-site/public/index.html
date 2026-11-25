@@ -8,17 +8,21 @@
 </head>
 <body>
   <main class="container">
-    <div class="banner">
-      ISOLATED LOCAL CROSS-SITE ORIGIN: http://127.0.0.1:5174 — EDUCATIONAL LAB USE ONLY
+    <div class="banner" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <span id="banner-text">ISOLATED LOCAL CROSS-SITE ORIGIN: http://127.0.0.1:5174 — EDUCATIONAL LAB USE ONLY</span>
+      <span style="display:inline-flex;gap:4px">
+        <button id="lang-vi" type="button" class="btn-secondary" style="padding:3px 8px;font-size:11px">VI</button>
+        <button id="lang-en" type="button" class="btn-secondary" style="padding:3px 8px;font-size:11px">EN</button>
+      </span>
     </div>
-    <h1>Simulated Untrusted Third-Party Site</h1>
-    <p class="subtitle">
+    <h1 id="page-title">Simulated Untrusted Third-Party Site</h1>
+    <p class="subtitle" id="page-subtitle">
       This page operates on <code>http://127.0.0.1:5174</code>, which browsers treat as <strong>cross-site</strong>
       relative to <code>http://localhost:5173</code>. Non-localhost target URLs are strictly blocked.
     </p>
 
     <section class="card">
-      <h2>Loaded Attack Parameters</h2>
+      <h2 id="params-heading">Loaded Attack Parameters</h2>
       <dl class="meta-grid" id="param-summary"></dl>
       <div class="actions">
         <button id="execute-btn" type="button" class="btn-danger">Execute Cross-Site Request</button>
@@ -27,7 +31,7 @@
     </section>
 
     <section class="card">
-      <h2>Execution Log</h2>
+      <h2 id="log-heading">Execution Log</h2>
       <pre id="result-log">Ready. Waiting for execution...</pre>
     </section>
   </main>

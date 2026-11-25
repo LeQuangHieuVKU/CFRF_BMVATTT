@@ -42,7 +42,8 @@
 8. **Research Center** (`/research`) — Interactive Guided Lab Walkthrough Checklist (7 steps with progress bar and `localStorage` persistence), OWASP Cheat Sheet & ASVS synthesis, CORS ≠ CSRF proof, Research vs. Production table.
 9. **Tests & Settings** (`/tests`) — TC01–TC15 tracker, real `SecurityEvent` evidence linker, Printable HTML/PDF Evaluation Report (`@media print` layout built from live DB telemetry) + Markdown/JSON export, Admin `SameSite` & research toggle settings, Demo balance reset.
 
-### Bundle Performance & Route Code Splitting
+### Bundle Performance, Bilingual UI (EN / VI) & Route Code Splitting
+- **Bilingual Support (English & Vietnamese):** Zero-dependency `LanguageContext` (`frontend/src/context/LanguageContext.tsx`, `useI18n.ts`) with a persistent **`VI | EN`** header toggle (`localStorage` key `csrf_lab_lang_v1`, synced to `<html lang>`). Translates all 9 SOC views, the Printable HTML/PDF Report (`printableReport.ts`), and the isolated cross-site attacker harness (`127.0.0.1:5174/?lang=vi|en`).
 - All 9 views are lazy-loaded via `React.lazy` wrapped in `<Suspense fallback={<SkeletonCards count={3} />}>` in `frontend/src/App.tsx`.
 - Vite Rolldown chunk grouping (`frontend/vite.config.ts`) separates `react-vendor`, `recharts-vendor`, and `icons-vendor`, keeping every emitted chunk strictly below `500 kB`.
 

@@ -14,6 +14,7 @@ import {
 } from '@phosphor-icons/react';
 import { apiRequest, ApiError } from '../api/client';
 import { useAuth } from '../context/useAuth';
+import { useI18n } from '../context/useI18n';
 import type {
   AdminSettingsDto,
   ModeComparisonDto,
@@ -39,6 +40,7 @@ import { openPrintableReport } from '../utils/printableReport';
 
 export function TestsAndSettingsPage() {
   const { user, cookiePolicy, refreshCookiePolicy } = useAuth();
+  const { lang, t } = useI18n();
   const [searchParams] = useSearchParams();
 
   const [cases, setCases] = useState<TestCaseWithLatestRunDto[]>([]);
@@ -47,7 +49,6 @@ export function TestsAndSettingsPage() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<ApiError | null>(null);
 
-  // Record Run form state
   const [testId, setTestId] = useState<string>('TC01');
   const [securityEventId, setSecurityEventId] = useState<string>(
     searchParams.get('eventId') ?? '',
@@ -64,10 +65,8 @@ export function TestsAndSettingsPage() {
   const [runNotice, setRunNotice] = useState<string | null>(null);
   const [runError, setRunError] = useState<ApiError | null>(null);
 
-  // Export state
   const [exporting, setExporting] = useState<string | null>(null);
 
-  // Admin settings state
   const [settings, setSettings] = useState<AdminSettingsDto | null>(null);
   const [sameSiteMode, setSameSiteMode] = useState<SameSiteMode>('LAX');
   const [allowMissingReferer, setAllowMissingReferer] = useState<boolean>(false);
@@ -187,7 +186,10 @@ export function TestsAndSettingsPage() {
         new ApiError({
           status: 400,
           reasonCode: 'INVALID_TEST_RUN',
-          message: 'Actual HTTP status must be a valid HTTP code (e.g., 200, 401, 403, 405).',
+          message: t(
+            'Actual HTTP status must be a valid HTTP code (e.g., 200, 401, 403, 405).',
+            'Mã HTTP thực tế phải là số hợp lệ (ví dụ 200, 401, 403, 405).',
+          ),
         }),
       );
       return;
@@ -199,7 +201,10 @@ export function TestsAndSettingsPage() {
         new ApiError({
           status: 400,
           reasonCode: 'INVALID_TEST_RUN',
-          message: 'Security Event ID must be a positive integer or left blank.',
+          message: t(
+            'Security Event ID must be a positive integer or left blank.',
+            'Security Event ID phải là số nguyên dương hoặc để trống.',
+          ),
         }),
       );
       return;
@@ -219,7 +224,10 @@ export function TestsAndSettingsPage() {
         },
       });
       setRunNotice(
-        `Recorded Run #${created.id} for ${created.testId} (${created.status}, HTTP ${created.actualHttpStatus}).`,
+        t(
+          `Recorded Run #${created.id} for ${created.testId} (${created.status}, HTTP ${created.actualHttpStatus}).`,
+          `Đã lưu lượt kiểm thử #${created.id} cho ${created.testId} (${created.status}, HTTP ${created.actualHttpStatus}).`,
+        ),
       );
       setEvidenceNotes('');
       await loadAll();
@@ -227,7 +235,7 @@ export function TestsAndSettingsPage() {
       setRunError(
         err instanceof ApiError
           ? err
-          : new ApiError({ status: 0, message: 'Failed to record verification run.' }),
+          : new ApiError({ status: 0, message: t('Failed to record verification run.', 'Không thể lưu lượt kiểm thử.') }),
       );
     } finally {
       setRecordingRun(false);
@@ -273,6 +281,7 @@ export function TestsAndSettingsPage() {
         apiRequest<ModeComparisonDto[]>('/api/monitoring/comparison'),
       ]);
       openPrintableReport({
+        lang,
         generatedAt: new Date().toISOString(),
         generatedBy: `${user.username} (${user.role})`,
         cookiePolicy,
@@ -285,7 +294,7 @@ export function TestsAndSettingsPage() {
       setError(
         err instanceof ApiError
           ? err
-          : new ApiError({ status: 0, message: 'Failed to compile printable evaluation report.' }),
+          : new ApiError({ status: 0, message: t('Failed to compile printable evaluation report.', 'Không thể tạo bản báo cáo in/PDF.') }),
       );
     } finally {
       setExporting(null);
@@ -312,7 +321,10 @@ export function TestsAndSettingsPage() {
       setFetchMetadataFallbackToOrigin(updated.fetchMetadataFallbackToOrigin);
       await refreshCookiePolicy();
       setAdminNotice(
-        `Updated lab settings (SameSite=${updated.sameSiteMode}). Re-login victim accounts so the browser receives the updated Set-Cookie attribute.`,
+        t(
+          `Updated lab settings (SameSite=${updated.sameSiteMode}). Re-login victim accounts so the browser receives the updated Set-Cookie attribute.`,
+          `Đã cập nhật cấu hình Lab (SameSite=${updated.sameSiteMode}). Hãy đăng xuất và đăng nhập lại tài khoản nạn nhân để trình duyệt nhận thuộc tính Set-Cookie mới.`,
+        ),
       );
     } catch (err) {
       setAdminError(
@@ -335,7 +347,10 @@ export function TestsAndSettingsPage() {
       });
       setResetResult(res);
       setAdminNotice(
-        `Restored baseline balances for ${res.accountsReset} seeded demo accounts without altering recorded security_events.`,
+        t(
+          `Restored baseline balances for ${res.accountsReset} seeded demo accounts without altering recorded security_events.`,
+          `Đã khôi phục số dư mặc định cho ${res.accountsReset} tài khoản demo mà vẫn giữ nguyên lịch sử security_events.`,
+        ),
       );
     } catch (err) {
       setAdminError(
@@ -372,16 +387,22 @@ export function TestsAndSettingsPage() {
     return (
       <div>
         <PageHeader
-          title="Tests & Admin Settings"
-          description="Track TC01-TC15 verification runs linked to real SecurityEvent IDs, export evidence reports, and configure Admin Lab Controls."
+          title={t('Tests & Admin Settings', 'Kiểm thử & Cài đặt Quản trị')}
+          description={t(
+            'Track TC01-TC15 verification runs linked to real SecurityEvent IDs, export evidence reports, and configure Admin Lab Controls.',
+            'Theo dõi các lượt kiểm thử TC01–TC15 gắn với SecurityEvent thật, xuất báo cáo bằng chứng và cấu hình chính sách Lab (Admin).',
+          )}
         />
         <EmptyState
-          title="Authentication required"
-          description="Sign in at Banking Simulation (use admin for Lab Controls or alice for TC01-TC15 verification tracking)."
+          title={t('Authentication required', 'Yêu cầu đăng nhập')}
+          description={t(
+            'Sign in at Banking Simulation (use admin for Lab Controls or alice for TC01-TC15 verification tracking).',
+            'Hãy đăng nhập tại Ngân hàng mô phỏng (dùng admin để chỉnh SameSite/reset số dư, hoặc alice để ghi nhận TC01–TC15).',
+          )}
           icon={<CheckSquareOffset size={18} weight="regular" />}
           action={
             <Link to="/banking" className="soc-btn soc-btn-primary no-underline">
-              Open Banking Simulation
+              {t('Open Banking Simulation', 'Mở Ngân hàng mô phỏng')}
             </Link>
           }
         />
@@ -396,8 +417,11 @@ export function TestsAndSettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Tests & Admin Settings"
-        description="Manage formal verification catalog TC01-TC15, link recorded SecurityEvent evidence, export reports, and configure runtime lab policies."
+        title={t('Tests & Admin Settings', 'Kiểm thử & Cài đặt Quản trị')}
+        description={t(
+          'Manage formal verification catalog TC01-TC15, link recorded SecurityEvent evidence, export reports, and configure runtime lab policies.',
+          'Quản lý danh mục 15 ca kiểm thử TC01–TC15, liên kết bằng chứng SecurityEvent thật, xuất báo cáo PDF/Markdown/JSON và cấu hình chính sách Lab.',
+        )}
         actions={
           <div className="flex flex-wrap gap-2">
             <button
@@ -407,7 +431,11 @@ export function TestsAndSettingsPage() {
               className="soc-btn soc-btn-primary text-xs"
             >
               <Printer size={15} weight="regular" />
-              <span>{exporting === 'print' ? 'Preparing...' : 'Print / PDF Report'}</span>
+              <span>
+                {exporting === 'print'
+                  ? t('Preparing...', 'Đang chuẩn bị...')
+                  : t('Print / PDF Report', 'In / Xuất PDF')}
+              </span>
             </button>
             <button
               type="button"
@@ -416,7 +444,11 @@ export function TestsAndSettingsPage() {
               className="soc-btn soc-btn-secondary text-xs"
             >
               <DownloadSimple size={15} weight="regular" />
-              <span>{exporting === 'markdown' ? 'Exporting...' : 'Download Markdown'}</span>
+              <span>
+                {exporting === 'markdown'
+                  ? t('Exporting...', 'Đang xuất...')
+                  : t('Download Markdown', 'Tải Markdown')}
+              </span>
             </button>
             <button
               type="button"
@@ -425,7 +457,11 @@ export function TestsAndSettingsPage() {
               className="soc-btn soc-btn-secondary text-xs"
             >
               <DownloadSimple size={15} weight="regular" />
-              <span>{exporting === 'json' ? 'Exporting...' : 'Download JSON'}</span>
+              <span>
+                {exporting === 'json'
+                  ? t('Exporting...', 'Đang xuất...')
+                  : t('Download JSON', 'Tải JSON')}
+              </span>
             </button>
             <button
               type="button"
@@ -433,7 +469,7 @@ export function TestsAndSettingsPage() {
               className="soc-btn soc-btn-secondary text-xs"
             >
               <ArrowsClockwise size={15} weight="regular" />
-              <span>Refresh</span>
+              <span>{t('Refresh', 'Làm mới')}</span>
             </button>
           </div>
         }
@@ -448,42 +484,43 @@ export function TestsAndSettingsPage() {
         />
       )}
 
-      {/* Test Summary Strip */}
-      <section className="grid grid-cols-2 gap-4 md:grid-cols-4" aria-label="Test execution summary">
+      <section className="grid grid-cols-2 gap-4 md:grid-cols-4" aria-label={t('Test execution summary', 'Tóm tắt kết quả kiểm thử')}>
         <div className="soc-panel p-4">
-          <div className="text-xs text-[var(--text-muted)]">Catalog Cases</div>
+          <div className="text-xs text-[var(--text-muted)]">{t('Catalog Cases', 'Tổng ca kiểm thử')}</div>
           <div className="mt-1 font-mono-tabular text-2xl font-semibold text-[var(--text-primary)]">
             {cases.length}
           </div>
         </div>
         <div className="soc-panel p-4">
-          <div className="text-xs text-[var(--text-muted)]">Passing (Latest)</div>
+          <div className="text-xs text-[var(--text-muted)]">{t('Passing (Latest)', 'Đạt (PASS)')}</div>
           <div className="mt-1 font-mono-tabular text-2xl font-semibold text-[var(--sem-allowed-fg)]">
             {passedCount}
           </div>
         </div>
         <div className="soc-panel p-4">
-          <div className="text-xs text-[var(--text-muted)]">Failing (Latest)</div>
+          <div className="text-xs text-[var(--text-muted)]">{t('Failing (Latest)', 'Thất bại (FAIL)')}</div>
           <div className="mt-1 font-mono-tabular text-2xl font-semibold text-[var(--sem-danger-fg)]">
             {failedCount}
           </div>
         </div>
         <div className="soc-panel p-4">
-          <div className="text-xs text-[var(--text-muted)]">Not Run / Recorded Runs</div>
+          <div className="text-xs text-[var(--text-muted)]">
+            {t('Not Run / Recorded Runs', 'Chưa chạy / Tổng lượt ghi')}
+          </div>
           <div className="mt-1 font-mono-tabular text-2xl font-semibold text-[var(--text-primary)]">
             {notRunCount}{' '}
-            <span className="text-sm font-normal text-[var(--text-muted)]">/ {runs.length} runs</span>
+            <span className="text-sm font-normal text-[var(--text-muted)]">
+              / {runs.length} {t('runs', 'lượt')}
+            </span>
           </div>
         </div>
       </section>
 
-      {/* Split Workspace: Record Run + Admin Lab Controls */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* Record Verification Run Form */}
         <section className="xl:col-span-6 soc-panel p-5 space-y-4" aria-labelledby="record-run-heading">
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
             <h2 id="record-run-heading" className="text-base font-semibold text-[var(--text-primary)]">
-              Record Verification Run
+              {t('Record Verification Run', 'Ghi nhận lượt kiểm thử')}
             </h2>
             <Badge tone="muted" mono>
               POST /api/tests/runs
@@ -513,7 +550,7 @@ export function TestsAndSettingsPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="run-test-id" className="soc-label">
-                  Test Case (TC01-TC15)
+                  {t('Test Case (TC01-TC15)', 'Ca kiểm thử (TC01–TC15)')}
                 </label>
                 <select
                   id="run-test-id"
@@ -538,7 +575,7 @@ export function TestsAndSettingsPage() {
 
               <div>
                 <label htmlFor="run-status" className="soc-label">
-                  Verification Status
+                  {t('Verification Status', 'Kết quả kiểm chứng')}
                 </label>
                 <select
                   id="run-status"
@@ -559,7 +596,7 @@ export function TestsAndSettingsPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="run-event-id" className="soc-label">
-                  Linked SecurityEvent ID (Optional)
+                  {t('Linked SecurityEvent ID (Optional)', 'ID SecurityEvent liên kết (tùy chọn)')}
                 </label>
                 <input
                   id="run-event-id"
@@ -574,7 +611,7 @@ export function TestsAndSettingsPage() {
 
               <div>
                 <label htmlFor="run-http-status" className="soc-label">
-                  Actual HTTP Status
+                  {t('Actual HTTP Status', 'Mã HTTP thực tế')}
                 </label>
                 <input
                   id="run-http-status"
@@ -592,7 +629,7 @@ export function TestsAndSettingsPage() {
             {recentEvents.length > 0 && (
               <div>
                 <label htmlFor="run-event-picker" className="soc-label">
-                  Quick-Pick from Recent Recorded Events
+                  {t('Quick-Pick from Recent Recorded Events', 'Chọn nhanh từ các sự kiện gần đây')}
                 </label>
                 <select
                   id="run-event-picker"
@@ -608,7 +645,12 @@ export function TestsAndSettingsPage() {
                     }
                   }}
                 >
-                  <option value="">Select a recorded SecurityEvent to auto-fill ID &amp; HTTP status...</option>
+                  <option value="">
+                    {t(
+                      'Select a recorded SecurityEvent to auto-fill ID & HTTP status...',
+                      'Chọn 1 SecurityEvent đã ghi để tự điền ID và mã HTTP...',
+                    )}
+                  </option>
                   {recentEvents.map((ev) => (
                     <option key={ev.id} value={String(ev.id)}>
                       #{ev.id} · {ev.httpMethod} {ev.requestPath} · {ev.httpStatus} {ev.reasonCode}
@@ -620,7 +662,7 @@ export function TestsAndSettingsPage() {
 
             <div>
               <label htmlFor="run-env" className="soc-label">
-                Browser / Verification Environment
+                {t('Browser / Verification Environment', 'Trình duyệt / Môi trường kiểm thử')}
               </label>
               <input
                 id="run-env"
@@ -629,13 +671,13 @@ export function TestsAndSettingsPage() {
                 className="soc-input"
                 value={browserEnvironment}
                 onChange={(e) => setBrowserEnvironment(e.target.value)}
-                placeholder="Chrome 131 / localhost:5173 + 127.0.0.1:5174"
+                placeholder="Chrome / localhost:5173 + 127.0.0.1:5174"
               />
             </div>
 
             <div>
               <label htmlFor="run-notes" className="soc-label">
-                Evidence Notes
+                {t('Evidence Notes', 'Ghi chú bằng chứng')}
               </label>
               <textarea
                 id="run-notes"
@@ -643,32 +685,34 @@ export function TestsAndSettingsPage() {
                 className="soc-input"
                 value={evidenceNotes}
                 onChange={(e) => setEvidenceNotes(e.target.value)}
-                placeholder="Observed HTTP status, reasonCode, DevTools cookie attachment, and balance delta..."
+                placeholder={t(
+                  'Observed HTTP status, reasonCode, DevTools cookie attachment, and balance delta...',
+                  'Ghi lại mã HTTP, reasonCode, hành vi gửi cookie trên DevTools và chênh lệch số dư...',
+                )}
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={recordingRun}
-              className="soc-btn soc-btn-primary"
-            >
+            <button type="submit" disabled={recordingRun} className="soc-btn soc-btn-primary">
               <FloppyDisk size={16} weight="regular" />
-              <span>{recordingRun ? 'Recording Run...' : 'Record Verification Run'}</span>
+              <span>
+                {recordingRun
+                  ? t('Recording Run...', 'Đang lưu...')
+                  : t('Record Verification Run', 'Lưu lượt kiểm thử')}
+              </span>
             </button>
           </form>
         </section>
 
-        {/* Admin Lab Controls */}
         <section className="xl:col-span-6 soc-panel p-5 space-y-4" aria-labelledby="admin-controls-heading">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
             <div className="flex items-center gap-2">
               <SlidersHorizontal size={18} weight="regular" className="text-[var(--accent)]" />
               <h2 id="admin-controls-heading" className="text-base font-semibold text-[var(--text-primary)]">
-                Admin Lab Controls
+                {t('Admin Lab Controls', 'Bảng điều khiển Quản trị Lab')}
               </h2>
             </div>
             <Badge tone="accent" mono>
-              ADMIN ROLE ONLY
+              {t('ADMIN ROLE ONLY', 'CHỈ QUYỀN ADMIN')}
             </Badge>
           </div>
 
@@ -696,24 +740,27 @@ export function TestsAndSettingsPage() {
               <div className="soc-elevated p-4 space-y-2 text-xs">
                 <div className="flex items-center gap-2 font-semibold text-[var(--text-primary)]">
                   <LockSimple size={16} weight="regular" className="text-[var(--sem-warn-fg)]" />
-                  <span>Signed in as {user.username} ({user.role})</span>
+                  <span>
+                    {t(`Signed in as ${user.username} (${user.role})`, `Đang đăng nhập với ${user.username} (${user.role})`)}
+                  </span>
                 </div>
                 <p className="text-[var(--text-muted)]">
-                  Runtime policy controls (<code className="font-mono-tabular">SameSite</code> mode, research
-                  missing-header toggles, and demo balance reset) require the <code className="font-mono-tabular">ADMIN</code> role.
-                  Sign in as <code className="font-mono-tabular">admin</code> in Banking Simulation to modify settings.
+                  {t(
+                    'Runtime policy controls (SameSite mode, research missing-header toggles, and demo balance reset) require the ADMIN role. Sign in as admin in Banking Simulation to modify settings.',
+                    'Các thiết lập thời gian chạy (chế độ SameSite, công tắc nghiên cứu header và đặt lại số dư demo) yêu cầu quyền ADMIN. Hãy đăng nhập tài khoản admin tại Ngân hàng mô phỏng.',
+                  )}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Link to="/banking" className="soc-btn soc-btn-primary text-xs no-underline">
-                  Switch to Admin Account
+                  {t('Switch to Admin Account', 'Chuyển sang tài khoản Admin')}
                 </Link>
                 <button
                   type="button"
                   onClick={() => void handleProbeNonAdminRbac()}
                   className="soc-btn soc-btn-secondary text-xs"
                 >
-                  Verify TC09 403 RBAC Block
+                  {t('Verify TC09 403 RBAC Block', 'Thử kiểm chứng chặn quyền TC09 (403)')}
                 </button>
               </div>
             </div>
@@ -721,7 +768,7 @@ export function TestsAndSettingsPage() {
             <form onSubmit={handleSaveSettings} className="space-y-4">
               <div>
                 <label htmlFor="admin-samesite" className="soc-label">
-                  Session Cookie SameSite Policy (Set-Cookie Issuance)
+                  {t('Session Cookie SameSite Policy (Set-Cookie Issuance)', 'Chính sách SameSite của Cookie phiên (Set-Cookie)')}
                 </label>
                 <select
                   id="admin-samesite"
@@ -729,18 +776,34 @@ export function TestsAndSettingsPage() {
                   value={sameSiteMode}
                   onChange={(e) => setSameSiteMode(e.target.value as SameSiteMode)}
                 >
-                  <option value="STRICT">STRICT — SameSite=Strict (Blocks all cross-site cookie sends)</option>
-                  <option value="LAX">LAX — SameSite=Lax (Default; allows cross-site top-level GET)</option>
-                  <option value="NONE">NONE — SameSite=None; Secure (Zero browser CSRF cookie defense)</option>
+                  <option value="STRICT">
+                    {t(
+                      'STRICT — SameSite=Strict (Blocks all cross-site cookie sends)',
+                      'STRICT — SameSite=Strict (Chặn gửi cookie mọi request xuyên trang)',
+                    )}
+                  </option>
+                  <option value="LAX">
+                    {t(
+                      'LAX — SameSite=Lax (Default; allows cross-site top-level GET)',
+                      'LAX — SameSite=Lax (Mặc định; vẫn cho phép GET xuyên trang cấp cao nhất)',
+                    )}
+                  </option>
+                  <option value="NONE">
+                    {t(
+                      'NONE — SameSite=None; Secure (Zero browser CSRF cookie defense)',
+                      'NONE — SameSite=None; Secure (Trình duyệt không chặn gửi cookie xuyên trang)',
+                    )}
+                  </option>
                 </select>
                 <p className="mt-1.5 text-xs text-[var(--text-muted)]">
-                  <strong>Re-login guidance:</strong> Updating SameSite affects future{' '}
-                  <code className="font-mono-tabular">Set-Cookie: JSESSIONID</code> responses. After saving, sign out
-                  and sign back in as <code className="font-mono-tabular">alice</code> so Chrome replaces the stored cookie attribute.
+                  <strong>{t('Re-login guidance:', 'Lưu ý quan trọng:')}</strong>{' '}
+                  {t(
+                    'Updating SameSite affects future Set-Cookie: JSESSIONID responses. After saving, sign out and sign back in as alice so the browser replaces the stored cookie attribute.',
+                    'Thay đổi SameSite áp dụng cho các lần cấp Set-Cookie: JSESSIONID tiếp theo. Sau khi lưu, hãy đăng xuất và đăng nhập lại alice để trình duyệt cập nhật cookie mới.',
+                  )}
                 </p>
               </div>
 
-              {/* Research Anti-Pattern Toggle */}
               <div className="rounded-md border border-[var(--sem-danger-border)] bg-[var(--sem-danger-bg)]/50 p-3.5 space-y-2 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label htmlFor="admin-allow-missing-referer" className="flex items-center gap-2 font-semibold text-[var(--text-primary)] cursor-pointer">
@@ -750,21 +813,26 @@ export function TestsAndSettingsPage() {
                       checked={allowMissingReferer}
                       onChange={(e) => setAllowMissingReferer(e.target.checked)}
                     />
-                    <span>allowMissingReferer (Referer Validation Endpoint Only)</span>
+                    <span>
+                      {t(
+                        'allowMissingReferer (Referer Validation Endpoint Only)',
+                        'allowMissingReferer (Chỉ áp dụng cho endpoint kiểm tra Referer)',
+                      )}
+                    </span>
                   </label>
                   <ClassificationBadge classification="RESEARCH_ANTI_PATTERN" />
                 </div>
                 <p className="text-[var(--text-muted)] flex items-start gap-1.5">
                   <ShieldWarning size={15} weight="regular" className="text-[var(--sem-danger-fg)] shrink-0 mt-0.5" />
                   <span>
-                    When enabled, <code className="font-mono-tabular">/api/lab/protected/referer/transfer</code> fails
-                    open on missing <code className="font-mono-tabular">Referer</code> headers to demonstrate why
-                    <code className="font-mono-tabular"> no-referrer</code> bypasses flawed Referer checks (TC13). Never affects Production Banking Chain 4.
+                    {t(
+                      'When enabled, /api/lab/protected/referer/transfer fails open on missing Referer headers to demonstrate why no-referrer bypasses flawed Referer checks (TC13). Never affects Production Banking Chain 4.',
+                      'Khi bật, /api/lab/protected/referer/transfer sẽ cho qua request thiếu Referer để minh họa lỗi vượt rào bằng no-referrer (TC13). Không ảnh hưởng đến Ngân hàng Production Chain 4.',
+                    )}
                   </span>
                 </p>
               </div>
 
-              {/* Fetch Metadata Fallback Toggle */}
               <div className="soc-elevated p-3.5 space-y-1.5 text-xs">
                 <label htmlFor="admin-fetch-fallback" className="flex items-center gap-2 font-semibold text-[var(--text-primary)] cursor-pointer">
                   <input
@@ -773,24 +841,29 @@ export function TestsAndSettingsPage() {
                     checked={fetchMetadataFallbackToOrigin}
                     onChange={(e) => setFetchMetadataFallbackToOrigin(e.target.checked)}
                   />
-                  <span>fetchMetadataFallbackToOrigin (Fetch Metadata Endpoint Only)</span>
+                  <span>
+                    {t(
+                      'fetchMetadataFallbackToOrigin (Fetch Metadata Endpoint Only)',
+                      'fetchMetadataFallbackToOrigin (Chỉ áp dụng cho endpoint Fetch Metadata)',
+                    )}
+                  </span>
                 </label>
                 <p className="text-[var(--text-muted)]">
-                  When disabled (default), missing <code className="font-mono-tabular">Sec-Fetch-Site</code> fails
-                  closed (<code className="font-mono-tabular">403 FETCH_METADATA_MISSING</code>). When enabled, missing
-                  Fetch Metadata delegates strictly to exact <code className="font-mono-tabular">TrustedOriginMatcher</code>{' '}
-                  (still rejects missing or <code className="font-mono-tabular">null</code> Origin).
+                  {t(
+                    'When disabled (default), missing Sec-Fetch-Site fails closed (403 FETCH_METADATA_MISSING). When enabled, missing Fetch Metadata delegates strictly to exact TrustedOriginMatcher (still rejects missing or null Origin).',
+                    'Khi tắt (mặc định), thiếu Sec-Fetch-Site bị chặn ngay (403 FETCH_METADATA_MISSING). Khi bật, hệ thống kiểm tra dự phòng chặt chẽ bằng TrustedOriginMatcher (vẫn chặn thiếu hoặc Origin: null).',
+                  )}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3">
-                <button
-                  type="submit"
-                  disabled={savingSettings}
-                  className="soc-btn soc-btn-primary"
-                >
+                <button type="submit" disabled={savingSettings} className="soc-btn soc-btn-primary">
                   <FloppyDisk size={16} weight="regular" />
-                  <span>{savingSettings ? 'Saving Settings...' : 'Save Lab Settings'}</span>
+                  <span>
+                    {savingSettings
+                      ? t('Saving Settings...', 'Đang lưu cấu hình...')
+                      : t('Save Lab Settings', 'Lưu cấu hình Lab')}
+                  </span>
                 </button>
 
                 <button
@@ -800,19 +873,26 @@ export function TestsAndSettingsPage() {
                   className="soc-btn soc-btn-secondary"
                 >
                   <ArrowCounterClockwise size={16} weight="regular" />
-                  <span>{resettingDemo ? 'Resetting Balances...' : 'Reset Demo Balances'}</span>
+                  <span>
+                    {resettingDemo
+                      ? t('Resetting Balances...', 'Đang đặt lại số dư...')
+                      : t('Reset Demo Balances', 'Đặt lại số dư Demo')}
+                  </span>
                 </button>
               </div>
 
               {settings && (
                 <div className="text-xs text-[var(--text-muted)] font-mono-tabular">
-                  Vulnerable Chain 1 enabled: {String(settings.vulnerableEnabled)}
+                  {t('Vulnerable Chain 1 enabled:', 'Chuỗi lỗ hổng Chain 1 đang bật:')}{' '}
+                  {String(settings.vulnerableEnabled)}
                 </div>
               )}
 
               {resetResult && (
                 <div className="soc-elevated p-3 text-xs space-y-1">
-                  <div className="font-semibold text-[var(--text-primary)]">Restored Demo Account Balances</div>
+                  <div className="font-semibold text-[var(--text-primary)]">
+                    {t('Restored Demo Account Balances', 'Số dư các tài khoản Demo sau khi đặt lại')}
+                  </div>
                   <div className="grid grid-cols-2 gap-1.5 font-mono-tabular">
                     {Object.entries(resetResult.balances).map(([acc, bal]) => (
                       <div key={acc} className="flex justify-between gap-2 text-[var(--text-muted)]">
@@ -828,14 +908,13 @@ export function TestsAndSettingsPage() {
         </section>
       </div>
 
-      {/* TC01-TC15 Catalog Table */}
       <section className="soc-panel overflow-hidden" aria-labelledby="catalog-heading">
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
           <h2 id="catalog-heading" className="text-sm font-semibold text-[var(--text-primary)]">
-            Formal Security Test Catalog (TC01-TC15)
+            {t('Formal Security Test Catalog (TC01-TC15)', 'Danh mục Ca kiểm thử Bảo mật chính thức (TC01–TC15)')}
           </h2>
           <span className="font-mono-tabular text-xs text-[var(--text-muted)]">
-            {cases.length} test cases
+            {cases.length} {t('test cases', 'ca kiểm thử')}
           </span>
         </div>
 
@@ -847,14 +926,14 @@ export function TestsAndSettingsPage() {
               <thead>
                 <tr>
                   <th>Test ID</th>
-                  <th>Category</th>
-                  <th>Title &amp; Objective</th>
-                  <th>Expected</th>
-                  <th>Latest Status</th>
-                  <th>Actual HTTP</th>
-                  <th>Evidence Event</th>
-                  <th>Runs</th>
-                  <th>Action</th>
+                  <th>{t('Category', 'Nhóm')}</th>
+                  <th>{t('Title & Objective', 'Tên & Mục tiêu')}</th>
+                  <th>{t('Expected', 'Kỳ vọng')}</th>
+                  <th>{t('Latest Status', 'Trạng thái')}</th>
+                  <th>{t('Actual HTTP', 'HTTP thực tế')}</th>
+                  <th>{t('Evidence Event', 'Sự kiện bằng chứng')}</th>
+                  <th>{t('Runs', 'Lượt')}</th>
+                  <th>{t('Action', 'Thao tác')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -863,13 +942,9 @@ export function TestsAndSettingsPage() {
                     <td className="font-mono-tabular text-xs font-semibold text-[var(--accent)]">
                       {tc.testId}
                     </td>
-                    <td className="font-mono-tabular text-xs text-[var(--text-muted)]">
-                      {tc.category}
-                    </td>
+                    <td className="font-mono-tabular text-xs text-[var(--text-muted)]">{tc.category}</td>
                     <td className="max-w-md">
-                      <div className="text-xs font-medium text-[var(--text-primary)]">
-                        {tc.title}
-                      </div>
+                      <div className="text-xs font-medium text-[var(--text-primary)]">{tc.title}</div>
                       <div className="text-xs text-[var(--text-muted)]">{tc.objective}</div>
                     </td>
                     <td className="font-mono-tabular text-xs whitespace-nowrap">
@@ -898,9 +973,7 @@ export function TestsAndSettingsPage() {
                         <span className="text-[var(--text-muted)]">—</span>
                       )}
                     </td>
-                    <td className="font-mono-tabular text-xs text-[var(--text-muted)]">
-                      {tc.runCount}
-                    </td>
+                    <td className="font-mono-tabular text-xs text-[var(--text-muted)]">{tc.runCount}</td>
                     <td>
                       <button
                         type="button"
@@ -913,7 +986,7 @@ export function TestsAndSettingsPage() {
                         }}
                         className="soc-btn soc-btn-secondary py-1 px-2 text-xs"
                       >
-                        Record
+                        {t('Record', 'Ghi nhận')}
                       </button>
                     </td>
                   </tr>
@@ -924,22 +997,24 @@ export function TestsAndSettingsPage() {
         )}
       </section>
 
-      {/* Recorded Runs History Table */}
       <section className="soc-panel overflow-hidden" aria-labelledby="runs-history-heading">
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
           <h2 id="runs-history-heading" className="text-sm font-semibold text-[var(--text-primary)]">
-            Recorded Verification Runs
+            {t('Recorded Verification Runs', 'Lịch sử các lượt kiểm thử đã ghi nhận')}
           </h2>
           <span className="font-mono-tabular text-xs text-[var(--text-muted)]">
-            {runs.length} recorded
+            {runs.length} {t('recorded', 'lượt')}
           </span>
         </div>
 
         {runs.length === 0 ? (
           <div className="p-4">
             <EmptyState
-              title="No test runs recorded yet"
-              description="Execute test cases and record evidence runs above linked to real SecurityEvent IDs. Recorded runs appear in Markdown and JSON exports."
+              title={t('No test runs recorded yet', 'Chưa có lượt kiểm thử nào được ghi nhận')}
+              description={t(
+                'Execute test cases and record evidence runs above linked to real SecurityEvent IDs. Recorded runs appear in Markdown, JSON, and PDF exports.',
+                'Hãy thực hiện các ca kiểm thử và lưu bằng chứng ở phía trên (gắn với SecurityEvent ID thật) để đưa vào báo cáo Markdown, JSON và PDF.',
+              )}
             />
           </div>
         ) : (
@@ -947,14 +1022,14 @@ export function TestsAndSettingsPage() {
             <table className="soc-table">
               <thead>
                 <tr>
-                  <th>Run ID</th>
-                  <th>Executed At</th>
+                  <th>{t('Run ID', 'Mã lượt')}</th>
+                  <th>{t('Executed At', 'Thời điểm')}</th>
                   <th>Test ID</th>
-                  <th>Status</th>
-                  <th>Actual HTTP</th>
+                  <th>{t('Status', 'Trạng thái')}</th>
+                  <th>{t('Actual HTTP', 'HTTP thực tế')}</th>
                   <th>Event ID</th>
-                  <th>Environment</th>
-                  <th>Notes</th>
+                  <th>{t('Environment', 'Môi trường')}</th>
+                  <th>{t('Notes', 'Ghi chú')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -985,9 +1060,7 @@ export function TestsAndSettingsPage() {
                         <span className="text-[var(--text-muted)]">—</span>
                       )}
                     </td>
-                    <td className="text-xs text-[var(--text-muted)]">
-                      {r.browserEnvironment || '—'}
-                    </td>
+                    <td className="text-xs text-[var(--text-muted)]">{r.browserEnvironment || '—'}</td>
                     <td className="max-w-sm text-xs text-[var(--text-primary)]">
                       {r.evidenceNotes || '—'}
                     </td>

@@ -16,33 +16,37 @@ import {
   SignIn,
   SignOut,
   Sun,
+  Translate,
   UserCircle,
   X,
 } from '@phosphor-icons/react';
 import { useAuth } from '../context/useAuth';
+import { useI18n } from '../context/useI18n';
 import { Badge } from './UiPrimitives';
 
 interface NavItem {
   to: string;
-  label: string;
+  labelEn: string;
+  labelVi: string;
   icon: ReactNode;
   end?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Overview', icon: <Gauge size={18} weight="regular" />, end: true },
-  { to: '/banking', label: 'Banking Simulation', icon: <Bank size={18} weight="regular" /> },
-  { to: '/attack-lab', label: 'Attack Lab', icon: <Crosshair size={18} weight="regular" /> },
-  { to: '/protection-lab', label: 'Protection Lab', icon: <ShieldCheck size={18} weight="regular" /> },
-  { to: '/inspector', label: 'Request Inspector', icon: <MagnifyingGlass size={18} weight="regular" /> },
-  { to: '/monitoring', label: 'Security Monitoring', icon: <ChartBar size={18} weight="regular" /> },
-  { to: '/comparison', label: 'Security Comparison', icon: <GitDiff size={18} weight="regular" /> },
-  { to: '/research', label: 'Research Center', icon: <BookOpenText size={18} weight="regular" /> },
-  { to: '/tests', label: 'Tests & Settings', icon: <CheckSquareOffset size={18} weight="regular" /> },
+  { to: '/', labelEn: 'Overview', labelVi: 'Tổng quan', icon: <Gauge size={18} weight="regular" />, end: true },
+  { to: '/banking', labelEn: 'Banking Simulation', labelVi: 'Ngân hàng mô phỏng', icon: <Bank size={18} weight="regular" /> },
+  { to: '/attack-lab', labelEn: 'Attack Lab', labelVi: 'Phòng tấn công', icon: <Crosshair size={18} weight="regular" /> },
+  { to: '/protection-lab', labelEn: 'Protection Lab', labelVi: 'Phòng thủ CSRF', icon: <ShieldCheck size={18} weight="regular" /> },
+  { to: '/inspector', labelEn: 'Request Inspector', labelVi: 'Soi gói tin HTTP', icon: <MagnifyingGlass size={18} weight="regular" /> },
+  { to: '/monitoring', labelEn: 'Security Monitoring', labelVi: 'Giám sát bảo mật', icon: <ChartBar size={18} weight="regular" /> },
+  { to: '/comparison', labelEn: 'Security Comparison', labelVi: 'So sánh cơ chế', icon: <GitDiff size={18} weight="regular" /> },
+  { to: '/research', labelEn: 'Research Center', labelVi: 'Kiến thức & Hướng dẫn', icon: <BookOpenText size={18} weight="regular" /> },
+  { to: '/tests', labelEn: 'Tests & Settings', labelVi: 'Kiểm thử & Cài đặt', icon: <CheckSquareOffset size={18} weight="regular" /> },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
   const { user, cookiePolicy, vulnerableActive, logout } = useAuth();
+  const { lang, setLang, t } = useI18n();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
@@ -86,10 +90,13 @@ export function Layout({ children }: { children: ReactNode }) {
         >
           <ShieldWarning size={16} weight="regular" className="shrink-0" />
           <span className="font-mono-tabular font-semibold">
-            VULNERABLE LAB ACTIVE (LOCALHOST ONLY)
+            {t('VULNERABLE LAB ACTIVE (LOCALHOST ONLY)', 'CHẾ ĐỘ LỖ HỔNG ĐANG BẬT (CHỈ LOCALHOST)')}
           </span>
           <span className="text-[var(--text-muted)]">
-            Chain 1 endpoints are intentionally exposed on loopback 127.0.0.1 for isolated CSRF research.
+            {t(
+              'Chain 1 endpoints are intentionally exposed on loopback 127.0.0.1 for isolated CSRF research.',
+              'Các endpoint Chain 1 được mở có chủ đích trên loopback 127.0.0.1 để nghiên cứu CSRF cục bộ.',
+            )}
           </span>
         </div>
       )}
@@ -99,7 +106,11 @@ export function Layout({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => setSidebarOpen((v) => !v)}
-            aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label={
+              sidebarOpen
+                ? t('Close navigation menu', 'Đóng menu điều hướng')
+                : t('Open navigation menu', 'Mở menu điều hướng')
+            }
             aria-expanded={sidebarOpen}
             className="soc-btn soc-btn-secondary lg:hidden px-2 py-1.5"
           >
@@ -136,21 +147,60 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {/* Bilingual EN / VI Switcher */}
+          <div
+            role="group"
+            aria-label={t('Interface language', 'Ngôn ngữ giao diện')}
+            className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5 text-xs"
+          >
+            <Translate size={14} weight="regular" className="mx-1.5 text-[var(--text-muted)] hidden sm:block" />
+            <button
+              type="button"
+              onClick={() => setLang('vi')}
+              aria-pressed={lang === 'vi'}
+              aria-label="Chuyển sang Tiếng Việt"
+              className={`rounded px-2 py-1 font-mono-tabular font-semibold cursor-pointer border-0 transition-colors ${
+                lang === 'vi'
+                  ? 'bg-[var(--accent)] text-white'
+                  : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              VI
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang('en')}
+              aria-pressed={lang === 'en'}
+              aria-label="Switch to English"
+              className={`rounded px-2 py-1 font-mono-tabular font-semibold cursor-pointer border-0 transition-colors ${
+                lang === 'en'
+                  ? 'bg-[var(--accent)] text-white'
+                  : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              EN
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={toggleTheme}
             className="soc-btn soc-btn-secondary px-2.5 py-1.5 text-xs"
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            aria-label={
+              theme === 'dark'
+                ? t('Switch to light theme', 'Chuyển sang giao diện sáng')
+                : t('Switch to dark theme', 'Chuyển sang giao diện tối')
+            }
           >
             {theme === 'dark' ? (
               <>
                 <Sun size={16} weight="regular" />
-                <span className="hidden sm:inline">Light</span>
+                <span className="hidden sm:inline">{t('Light', 'Sáng')}</span>
               </>
             ) : (
               <>
                 <Moon size={16} weight="regular" />
-                <span className="hidden sm:inline">Dark</span>
+                <span className="hidden sm:inline">{t('Dark', 'Tối')}</span>
               </>
             )}
           </button>
@@ -173,13 +223,13 @@ export function Layout({ children }: { children: ReactNode }) {
                 className="soc-btn soc-btn-secondary px-2.5 py-1.5 text-xs"
               >
                 <SignOut size={16} weight="regular" />
-                <span>{loggingOut ? 'Signing out' : 'Sign out'}</span>
+                <span>{loggingOut ? t('Signing out', 'Đang thoát') : t('Sign out', 'Đăng xuất')}</span>
               </button>
             </div>
           ) : (
             <NavLink to="/banking" className="soc-btn soc-btn-primary px-3 py-1.5 text-xs no-underline">
               <SignIn size={16} weight="regular" />
-              <span>Sign in</span>
+              <span>{t('Sign in', 'Đăng nhập')}</span>
             </NavLink>
           )}
         </div>
@@ -195,12 +245,12 @@ export function Layout({ children }: { children: ReactNode }) {
         )}
 
         <aside
-          aria-label="Primary workbench navigation"
+          aria-label={t('Primary workbench navigation', 'Thanh điều hướng chính')}
           className={`fixed lg:static inset-y-0 left-0 z-20 flex w-60 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-transform duration-150 lg:translate-x-0 ${
             sidebarOpen ? 'translate-x-0 pt-14 lg:pt-0' : '-translate-x-full'
           }`}
         >
-          <nav className="flex-1 space-y-1 p-3 overflow-y-auto" aria-label="Lab modules">
+          <nav className="flex-1 space-y-1 p-3 overflow-y-auto" aria-label={t('Lab modules', 'Các mô-đun Lab')}>
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}
@@ -216,24 +266,24 @@ export function Layout({ children }: { children: ReactNode }) {
                 }
               >
                 <span className="shrink-0">{item.icon}</span>
-                <span className="truncate">{item.label}</span>
+                <span className="truncate">{t(item.labelEn, item.labelVi)}</span>
               </NavLink>
             ))}
           </nav>
 
           <div className="border-t border-[var(--border-subtle)] p-3 text-xs text-[var(--text-muted)] space-y-1.5">
             <div className="flex items-center justify-between">
-              <span>Attacker Origin</span>
+              <span>{t('Attacker Origin', 'Nguồn Hacker')}</span>
               <span className="font-mono-tabular text-[var(--text-primary)]">127.0.0.1:5174</span>
             </div>
             <div className="flex items-center justify-between">
-              <span>Backend Proxy</span>
+              <span>{t('Backend Proxy', 'Proxy Backend')}</span>
               <span className="font-mono-tabular text-[var(--text-primary)]">127.0.0.1:8080</span>
             </div>
             <div className="flex items-center justify-between">
-              <span>Session Cookie</span>
+              <span>{t('Session Cookie', 'Cookie phiên')}</span>
               <span className="font-mono-tabular text-[var(--text-primary)]">
-                {cookiePolicy?.sessionActive ? 'Active' : 'None'}
+                {cookiePolicy?.sessionActive ? t('Active', 'Hoạt động') : t('None', 'Chưa có')}
               </span>
             </div>
           </div>

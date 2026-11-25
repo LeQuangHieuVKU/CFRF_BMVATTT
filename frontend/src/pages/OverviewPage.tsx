@@ -12,6 +12,7 @@ import {
 } from '@phosphor-icons/react';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/useAuth';
+import { useI18n } from '../context/useI18n';
 import type { MonitoringSummaryDto, SimulationDto } from '../types/api';
 import {
   Badge,
@@ -27,9 +28,11 @@ interface ChainTopologyItem {
   matcher: string;
   classification: string;
   tone: 'danger' | 'allowed' | 'warn' | 'accent';
-  controls: string;
+  controlsEn: string;
+  controlsVi: string;
   routeTo: string;
-  routeLabel: string;
+  routeLabelEn: string;
+  routeLabelVi: string;
 }
 
 const CHAIN_TOPOLOGY: ChainTopologyItem[] = [
@@ -39,9 +42,11 @@ const CHAIN_TOPOLOGY: ChainTopologyItem[] = [
     matcher: '/api/lab/vulnerable/**',
     classification: 'VULNERABLE_LAB',
     tone: 'danger',
-    controls: 'Session cookie auth only; CSRF disabled; loopback 127.0.0.1 guard; lab profile + flag gated.',
+    controlsEn: 'Session cookie auth only; CSRF disabled; loopback 127.0.0.1 guard; lab profile + flag gated.',
+    controlsVi: 'Chỉ xác thực bằng session cookie; tắt CSRF; giới hạn loopback 127.0.0.1; khóa sau profile lab + flag.',
     routeTo: '/attack-lab',
-    routeLabel: 'Open Attack Lab',
+    routeLabelEn: 'Open Attack Lab',
+    routeLabelVi: 'Mở Phòng tấn công',
   },
   {
     order: '@Order(2)',
@@ -49,9 +54,11 @@ const CHAIN_TOPOLOGY: ChainTopologyItem[] = [
     matcher: '/api/lab/protected/synchronizer/**',
     classification: 'PRODUCTION_RECOMMENDED',
     tone: 'allowed',
-    controls: 'Isolated Spring Security native HttpSessionCsrfTokenRepository with XOR BREACH masking.',
+    controlsEn: 'Isolated Spring Security native HttpSessionCsrfTokenRepository with XOR BREACH masking.',
+    controlsVi: 'Chuỗi cô lập dùng HttpSessionCsrfTokenRepository chuẩn của Spring Security kèm XOR BREACH masking.',
     routeTo: '/protection-lab',
-    routeLabel: 'Test Synchronizer',
+    routeLabelEn: 'Test Synchronizer',
+    routeLabelVi: 'Thử Synchronizer',
   },
   {
     order: '@Order(3)',
@@ -59,9 +66,11 @@ const CHAIN_TOPOLOGY: ChainTopologyItem[] = [
     matcher: '/api/lab/protected/**',
     classification: 'ISOLATED_DEFENSES',
     tone: 'warn',
-    controls: 'LabProtectionFilter dispatching Naive/Signed Double Submit, Origin, Referer, Fetch Metadata; fail-closed.',
+    controlsEn: 'LabProtectionFilter dispatching Naive/Signed Double Submit, Origin, Referer, Fetch Metadata; fail-closed.',
+    controlsVi: 'LabProtectionFilter điều phối Naive/Signed Double Submit, Origin, Referer, Fetch Metadata; mặc định fail-closed.',
     routeTo: '/protection-lab',
-    routeLabel: 'Open Protection Lab',
+    routeLabelEn: 'Open Protection Lab',
+    routeLabelVi: 'Mở Phòng thủ CSRF',
   },
   {
     order: '@Order(4)',
@@ -69,14 +78,17 @@ const CHAIN_TOPOLOGY: ChainTopologyItem[] = [
     matcher: '/** (Banking, Telemetry, Admin)',
     classification: 'PRODUCTION_LAYERED',
     tone: 'accent',
-    controls: 'Synchronizer CSRF + ProductionDefenseFilter (Origin/Sec-Fetch-Site/JSON) + Ownership + Role RBAC.',
+    controlsEn: 'Synchronizer CSRF + ProductionDefenseFilter (Origin/Sec-Fetch-Site/JSON) + Ownership + Role RBAC.',
+    controlsVi: 'Phòng thủ đa lớp: Synchronizer CSRF + Origin/Sec-Fetch-Site/JSON + kiểm tra chủ tài khoản + phân quyền RBAC.',
     routeTo: '/banking',
-    routeLabel: 'Open Banking',
+    routeLabelEn: 'Open Banking',
+    routeLabelVi: 'Mở Ngân hàng',
   },
 ];
 
 export function OverviewPage() {
   const { user, cookiePolicy, vulnerableActive } = useAuth();
+  const { t } = useI18n();
   const [summary, setSummary] = useState<MonitoringSummaryDto | null>(null);
   const [simulations, setSimulations] = useState<SimulationDto[]>([]);
   const [loading, setLoading] = useState<boolean>(Boolean(user));
@@ -127,34 +139,40 @@ export function OverviewPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Security Operations Overview"
-        description="Active CSRF defense posture, 4-chain Spring Security topology, and live database-backed telemetry."
+        title={t('Security Operations Overview', 'Tổng quan Vận hành Bảo mật')}
+        description={t(
+          'Active CSRF defense posture, 4-chain Spring Security topology, and live database-backed telemetry.',
+          'Trạng thái phòng thủ CSRF hiện hành, kiến trúc 4 chuỗi Spring Security và dữ liệu giám sát trực tiếp từ cơ sở dữ liệu.',
+        )}
         actions={
           <div className="flex flex-wrap gap-2">
             <Link to="/banking" className="soc-btn soc-btn-primary no-underline">
               <Bank size={16} weight="regular" />
-              <span>Banking Simulation</span>
+              <span>{t('Banking Simulation', 'Ngân hàng mô phỏng')}</span>
             </Link>
             <Link to="/attack-lab" className="soc-btn soc-btn-secondary no-underline">
               <Crosshair size={16} weight="regular" />
-              <span>Attack Lab</span>
+              <span>{t('Attack Lab', 'Phòng tấn công')}</span>
             </Link>
           </div>
         }
       />
 
       {/* Active Security Posture Strip */}
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Active security posture">
+      <section
+        className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"
+        aria-label={t('Active security posture', 'Trạng thái bảo mật hiện hành')}
+      >
         <div className="soc-panel p-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-            <span>Session Identity</span>
+            <span>{t('Session Identity', 'Danh tính phiên')}</span>
             <ShieldCheck size={16} weight="regular" />
           </div>
           <div className="font-mono-tabular text-lg font-semibold text-[var(--text-primary)]">
-            {user ? user.username : 'Unauthenticated'}
+            {user ? user.username : t('Unauthenticated', 'Chưa đăng nhập')}
           </div>
           <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-            <span>Role:</span>
+            <span>{t('Role:', 'Vai trò:')}</span>
             <Badge tone={user?.role === 'ADMIN' ? 'accent' : 'muted'} mono>
               {user ? user.role : 'GUEST'}
             </Badge>
@@ -163,7 +181,7 @@ export function OverviewPage() {
 
         <div className="soc-panel p-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-            <span>Session Cookie Policy</span>
+            <span>{t('Session Cookie Policy', 'Chính sách Cookie phiên')}</span>
             <SlidersHorizontal size={16} weight="regular" />
           </div>
           <div className="font-mono-tabular text-lg font-semibold text-[var(--text-primary)]">
@@ -177,29 +195,31 @@ export function OverviewPage() {
 
         <div className="soc-panel p-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-            <span>Vulnerable Chain 1</span>
+            <span>{t('Vulnerable Chain 1', 'Chuỗi Lỗ hổng (Chain 1)')}</span>
             <ShieldWarning size={16} weight="regular" />
           </div>
           <div className="flex items-center gap-2">
             <Badge tone={vulnerableActive ? 'danger' : 'allowed'} mono>
-              {vulnerableActive ? 'ACTIVE (LOOPBACK)' : 'DISABLED'}
+              {vulnerableActive
+                ? t('ACTIVE (LOOPBACK)', 'ĐANG BẬT (CỤC BỘ)')
+                : t('DISABLED', 'ĐÃ TẮT')}
             </Badge>
           </div>
           <div className="font-mono-tabular text-xs text-[var(--text-muted)]">
-            Attacker origin: 127.0.0.1:5174
+            {t('Attacker origin:', 'Nguồn hacker:')} 127.0.0.1:5174
           </div>
         </div>
 
         <div className="soc-panel p-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-            <span>Trusted Browser Origin</span>
+            <span>{t('Trusted Browser Origin', 'Origin trình duyệt tin cậy')}</span>
             <Pulse size={16} weight="regular" />
           </div>
           <div className="font-mono-tabular text-base font-semibold text-[var(--text-primary)]">
             http://localhost:5173
           </div>
           <div className="text-xs text-[var(--text-muted)]">
-            Proxy preserves Origin &amp; Sec-Fetch-*
+            {t('Proxy preserves Origin & Sec-Fetch-*', 'Proxy giữ nguyên Origin & Sec-Fetch-*')}
           </div>
         </div>
       </section>
@@ -209,14 +229,17 @@ export function OverviewPage() {
         <div className="flex flex-col gap-1 border-b border-[var(--border-subtle)] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 id="topology-heading" className="text-base font-semibold text-[var(--text-primary)]">
-              Consolidated 4-Chain SecurityFilterChain Topology
+              {t('Consolidated 4-Chain SecurityFilterChain Topology', 'Kiến trúc 4 chuỗi SecurityFilterChain cô lập')}
             </h2>
             <p className="text-xs text-[var(--text-muted)]">
-              Every banking, lab, and auth request traverses RequestRecordingFilter before entering exactly one disjoint chain.
+              {t(
+                'Every banking, lab, and auth request traverses RequestRecordingFilter before entering exactly one disjoint chain.',
+                'Mọi request ngân hàng, lab và xác thực đều đi qua RequestRecordingFilter trước khi vào duy nhất một chuỗi bảo mật.',
+              )}
             </p>
           </div>
           <Badge tone="muted" mono>
-            ZERO-SECRET TELEMETRY
+            {t('ZERO-SECRET TELEMETRY', 'KHÔNG LƯU SECRET')}
           </Badge>
         </div>
 
@@ -224,12 +247,12 @@ export function OverviewPage() {
           <table className="soc-table">
             <thead>
               <tr>
-                <th>Order</th>
-                <th>Security Chain</th>
-                <th>Path Matcher</th>
-                <th>Profile / Mode</th>
-                <th>Enforced Controls</th>
-                <th>Workspace</th>
+                <th>{t('Order', 'Thứ tự')}</th>
+                <th>{t('Security Chain', 'Chuỗi bảo mật')}</th>
+                <th>{t('Path Matcher', 'Đường dẫn áp dụng')}</th>
+                <th>{t('Profile / Mode', 'Chế độ')}</th>
+                <th>{t('Enforced Controls', 'Cơ chế thực thi')}</th>
+                <th>{t('Workspace', 'Khu vực')}</th>
               </tr>
             </thead>
             <tbody>
@@ -250,14 +273,14 @@ export function OverviewPage() {
                     </Badge>
                   </td>
                   <td className="max-w-md text-xs text-[var(--text-muted)]">
-                    {chain.controls}
+                    {t(chain.controlsEn, chain.controlsVi)}
                   </td>
                   <td>
                     <Link
                       to={chain.routeTo}
                       className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] no-underline hover:underline"
                     >
-                      <span>{chain.routeLabel}</span>
+                      <span>{t(chain.routeLabelEn, chain.routeLabelVi)}</span>
                       <ArrowRight size={14} weight="regular" />
                     </Link>
                   </td>
@@ -273,20 +296,23 @@ export function OverviewPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 id="telemetry-heading" className="text-base font-semibold text-[var(--text-primary)]">
-              Authentic Live Telemetry Snapshot
+              {t('Authentic Live Telemetry Snapshot', 'Tổng hợp dữ liệu giám sát trực tiếp')}
             </h2>
             <p className="text-xs text-[var(--text-muted)]">
-              Aggregated strictly from persisted security_events and attack_simulations rows in the database.
+              {t(
+                'Aggregated strictly from persisted security_events and attack_simulations rows in the database.',
+                'Tổng hợp trực tiếp từ dữ liệu thật trong bảng security_events và attack_simulations.',
+              )}
             </p>
           </div>
           {user && (
             <div className="flex gap-2">
               <Link to="/inspector" className="soc-btn soc-btn-secondary text-xs no-underline">
                 <MagnifyingGlass size={15} weight="regular" />
-                <span>Inspect Events</span>
+                <span>{t('Inspect Events', 'Soi gói tin')}</span>
               </Link>
               <Link to="/monitoring" className="soc-btn soc-btn-secondary text-xs no-underline">
-                <span>Full Monitoring</span>
+                <span>{t('Full Monitoring', 'Xem biểu đồ đầy đủ')}</span>
               </Link>
             </div>
           )}
@@ -302,11 +328,14 @@ export function OverviewPage() {
 
         {!user ? (
           <EmptyState
-            title="Sign in to view persisted telemetry"
-            description="Monitoring and Request Inspector APIs require an authenticated session (USER or ADMIN). Sign in with a demo account in Banking Simulation to inspect live security events."
+            title={t('Sign in to view persisted telemetry', 'Đăng nhập để xem dữ liệu giám sát')}
+            description={t(
+              'Monitoring and Request Inspector APIs require an authenticated session (USER or ADMIN). Sign in with a demo account in Banking Simulation to inspect live security events.',
+              'Các API giám sát và soi gói tin yêu cầu phiên đã đăng nhập (USER hoặc ADMIN). Hãy đăng nhập bằng tài khoản demo (ví dụ alice / Password123!) tại Ngân hàng mô phỏng.',
+            )}
             action={
               <Link to="/banking" className="soc-btn soc-btn-primary no-underline">
-                Go to Sign In
+                {t('Go to Sign In', 'Đi tới trang Đăng nhập')}
               </Link>
             }
           />
@@ -314,15 +343,18 @@ export function OverviewPage() {
           <SkeletonCards count={4} />
         ) : !summary || summary.totalRequests === 0 ? (
           <EmptyState
-            title="No security events recorded yet"
-            description="Zero rows exist in security_events. Execute a transfer in Banking Simulation, run a probe in Protection Lab, or launch a cross-site attack in Attack Lab to populate authentic telemetry."
+            title={t('No security events recorded yet', 'Chưa có sự kiện bảo mật nào được ghi nhận')}
+            description={t(
+              'Zero rows exist in security_events. Execute a transfer in Banking Simulation, run a probe in Protection Lab, or launch a cross-site attack in Attack Lab to populate authentic telemetry.',
+              'Bảng security_events hiện đang trống. Hãy thực hiện chuyển tiền, chạy thử nghiệm tại Phòng thủ CSRF hoặc mô phỏng tấn công tại Phòng tấn công để tạo dữ liệu thật.',
+            )}
             action={
               <div className="flex flex-wrap gap-2">
                 <Link to="/banking" className="soc-btn soc-btn-primary no-underline">
-                  Execute Banking Transfer
+                  {t('Execute Banking Transfer', 'Thực hiện chuyển tiền')}
                 </Link>
                 <Link to="/protection-lab" className="soc-btn soc-btn-secondary no-underline">
-                  Run Protection Probe
+                  {t('Run Protection Probe', 'Chạy thử phòng thủ')}
                 </Link>
               </div>
             }
@@ -330,49 +362,63 @@ export function OverviewPage() {
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className="soc-panel p-4">
-              <div className="text-xs text-[var(--text-muted)]">Recorded Security Events</div>
+              <div className="text-xs text-[var(--text-muted)]">
+                {t('Recorded Security Events', 'Tổng sự kiện đã ghi')}
+              </div>
               <div className="mt-1 font-mono-tabular text-2xl font-semibold text-[var(--text-primary)]">
                 {summary.totalRequests}
               </div>
               <div className="mt-1 text-xs text-[var(--text-muted)]">
                 <span className="font-mono-tabular text-[var(--sem-allowed-fg)]">
-                  {summary.acceptedRequests} allowed
+                  {summary.acceptedRequests} {t('allowed', 'cho phép')}
                 </span>{' '}
                 /{' '}
                 <span className="font-mono-tabular text-[var(--sem-danger-fg)]">
-                  {summary.rejectedRequests} rejected
+                  {summary.rejectedRequests} {t('rejected', 'bị chặn')}
                 </span>
               </div>
             </div>
 
             <div className="soc-panel p-4">
-              <div className="text-xs text-[var(--text-muted)]">CSRF Token Rejections</div>
+              <div className="text-xs text-[var(--text-muted)]">
+                {t('CSRF Token Rejections', 'Chặn do lỗi CSRF Token')}
+              </div>
               <div className="mt-1 font-mono-tabular text-2xl font-semibold text-[var(--sem-danger-fg)]">
                 {summary.missingTokenCount + summary.invalidOrMismatchedTokenCount}
               </div>
               <div className="mt-1 font-mono-tabular text-xs text-[var(--text-muted)]">
-                {summary.missingTokenCount} missing / {summary.invalidOrMismatchedTokenCount} invalid or mismatch
+                {summary.missingTokenCount} {t('missing', 'thiếu')} / {summary.invalidOrMismatchedTokenCount}{' '}
+                {t('invalid or mismatch', 'sai hoặc không khớp')}
               </div>
             </div>
 
             <div className="soc-panel p-4">
-              <div className="text-xs text-[var(--text-muted)]">Origin / Referer / Fetch Blocks</div>
+              <div className="text-xs text-[var(--text-muted)]">
+                {t('Origin / Referer / Fetch Blocks', 'Chặn do Origin / Referer / Fetch')}
+              </div>
               <div className="mt-1 font-mono-tabular text-2xl font-semibold text-[var(--sem-warn-fg)]">
                 {summary.untrustedOriginCount}
               </div>
               <div className="mt-1 text-xs text-[var(--text-muted)]">
-                Header-based fail-closed rejections
+                {t('Header-based fail-closed rejections', 'Từ chối theo chính sách header fail-closed')}
               </div>
             </div>
 
             <div className="soc-panel p-4">
-              <div className="text-xs text-[var(--text-muted)]">Attack Simulation Verdicts</div>
+              <div className="text-xs text-[var(--text-muted)]">
+                {t('Attack Simulation Verdicts', 'Kết quả mô phỏng tấn công')}
+              </div>
               <div className="mt-1 font-mono-tabular text-2xl font-semibold text-[var(--text-primary)]">
                 {simulations.length}
               </div>
               <div className="mt-1 font-mono-tabular text-xs text-[var(--text-muted)]">
-                <span className="text-[var(--sem-danger-fg)]">{exploitedCount} exploited</span> /{' '}
-                <span className="text-[var(--sem-allowed-fg)]">{blockedCount} blocked</span>
+                <span className="text-[var(--sem-danger-fg)]">
+                  {exploitedCount} {t('exploited', 'bị khai thác')}
+                </span>{' '}
+                /{' '}
+                <span className="text-[var(--sem-allowed-fg)]">
+                  {blockedCount} {t('blocked', 'đã chặn')}
+                </span>
               </div>
             </div>
           </div>

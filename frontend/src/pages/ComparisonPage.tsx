@@ -13,6 +13,7 @@ import {
 import { ArrowsClockwise, GitDiff } from '@phosphor-icons/react';
 import { apiRequest, ApiError } from '../api/client';
 import { useAuth } from '../context/useAuth';
+import { useI18n } from '../context/useI18n';
 import type { ModeComparisonDto } from '../types/api';
 import {
   Badge,
@@ -25,44 +26,53 @@ import {
 
 const MODE_METADATA: Record<
   string,
-  { classification: string; behavior: string }
+  { classification: string; behaviorEn: string; behaviorVi: string }
 > = {
   VULNERABLE: {
     classification: 'VULNERABLE_LAB',
-    behavior: 'Accepts cross-site Form POST, simple fetch(), and unsafe GET when cookies attach.',
+    behaviorEn: 'Accepts cross-site Form POST, simple fetch(), and unsafe GET when cookies attach.',
+    behaviorVi: 'Chấp nhận Form POST, simple fetch() và GET xuyên trang khi trình duyệt đính kèm cookie.',
   },
   SYNCHRONIZER_TOKEN: {
     classification: 'PRODUCTION_RECOMMENDED',
-    behavior: 'Rejects cross-site requests lacking valid HttpSession-bound X-CSRF-TOKEN.',
+    behaviorEn: 'Rejects cross-site requests lacking valid HttpSession-bound X-CSRF-TOKEN.',
+    behaviorVi: 'Chặn request xuyên trang thiếu hoặc sai X-CSRF-TOKEN gắn với HttpSession.',
   },
   DOUBLE_SUBMIT_NAIVE: {
     classification: 'RESEARCH_COMPARISON_ONLY',
-    behavior: 'Rejects mismatched pairs, but vulnerable to attacker cookie fixation.',
+    behaviorEn: 'Rejects mismatched pairs, but vulnerable to attacker cookie fixation.',
+    behaviorVi: 'Chặn cặp lệch nhau nhưng dễ bị vượt qua khi kẻ tấn công cố định cookie (cookie fixation).',
   },
   DOUBLE_SUBMIT_SIGNED: {
     classification: 'PRODUCTION_RECOMMENDED',
-    behavior: 'Verifies HMAC-SHA256 signature bound to session; defeats forged/replayed pairs.',
+    behaviorEn: 'Verifies HMAC-SHA256 signature bound to session; defeats forged/replayed pairs.',
+    behaviorVi: 'Xác thực chữ ký HMAC-SHA256 gắn với session; chống giả mạo và phát lại xuyên phiên.',
   },
   ORIGIN_VALIDATION: {
     classification: 'DEFENSE_IN_DEPTH',
-    behavior: 'Strict URI scheme/host/port equality; fails closed on null or missing Origin.',
+    behaviorEn: 'Strict URI scheme/host/port equality; fails closed on null or missing Origin.',
+    behaviorVi: 'So khớp chính xác scheme/host/port của Origin; chặn mặc định khi thiếu hoặc Origin: null.',
   },
   REFERER_VALIDATION: {
     classification: 'RESEARCH_COMPARISON_ONLY',
-    behavior: 'Checks Referer origin; fails closed on missing Referer unless anti-pattern toggle enabled.',
+    behaviorEn: 'Checks Referer origin; fails closed on missing Referer unless anti-pattern toggle enabled.',
+    behaviorVi: 'Kiểm tra nguồn Referer; chặn mặc định khi thiếu Referer trừ khi bật công tắc nghiên cứu.',
   },
   FETCH_METADATA: {
     classification: 'DEFENSE_IN_DEPTH',
-    behavior: 'Requires Sec-Fetch-Site: same-origin; rejects cross-site, same-site, and missing headers.',
+    behaviorEn: 'Requires Sec-Fetch-Site: same-origin; rejects cross-site, same-site, and missing headers.',
+    behaviorVi: 'Yêu cầu Sec-Fetch-Site: same-origin; từ chối cross-site, same-site và khi thiếu header.',
   },
   PRODUCTION_LAYERED: {
     classification: 'PRODUCTION_RECOMMENDED',
-    behavior: 'Combines Synchronizer CSRF + Origin/Sec-Fetch-Site + application/json + ownership + ACID locks.',
+    behaviorEn: 'Combines Synchronizer CSRF + Origin/Sec-Fetch-Site + application/json + ownership + ACID locks.',
+    behaviorVi: 'Kết hợp đa lớp: Synchronizer CSRF + Origin/Sec-Fetch-Site + application/json + chủ tài khoản + khóa ACID.',
   },
 };
 
 export function ComparisonPage() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const [rows, setRows] = useState<ModeComparisonDto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<ApiError | null>(null);
@@ -126,16 +136,22 @@ export function ComparisonPage() {
     return (
       <div>
         <PageHeader
-          title="Security Comparison"
-          description="Side-by-side comparison of Vulnerable Mode against each isolated defense and Production Layered Banking."
+          title={t('Security Comparison', 'So sánh Cơ chế Bảo mật')}
+          description={t(
+            'Side-by-side comparison of Vulnerable Mode against each isolated defense and Production Layered Banking.',
+            'So sánh trực tiếp chế độ Lỗ hổng với từng cơ chế phòng thủ cô lập và Ngân hàng Production đa lớp.',
+          )}
         />
         <EmptyState
-          title="Authentication required"
-          description="Sign in at Banking Simulation to compare real recorded outcomes across Vulnerable and Protected endpoints."
+          title={t('Authentication required', 'Yêu cầu đăng nhập')}
+          description={t(
+            'Sign in at Banking Simulation to compare real recorded outcomes across Vulnerable and Protected endpoints.',
+            'Hãy đăng nhập tại Ngân hàng mô phỏng để đối chiếu số liệu thực tế giữa các endpoint Lỗ hổng và Phòng thủ.',
+          )}
           icon={<GitDiff size={18} weight="regular" />}
           action={
             <Link to="/banking" className="soc-btn soc-btn-primary no-underline">
-              Open Banking Simulation
+              {t('Open Banking Simulation', 'Mở Ngân hàng mô phỏng')}
             </Link>
           }
         />
@@ -146,8 +162,11 @@ export function ComparisonPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Security Comparison"
-        description="Contrast Vulnerable Mode against every CSRF protection mechanism using real persisted requests and simulation verdicts."
+        title={t('Security Comparison', 'So sánh Cơ chế Bảo mật')}
+        description={t(
+          'Contrast Vulnerable Mode against every CSRF protection mechanism using real persisted requests and simulation verdicts.',
+          'Đối chiếu chế độ Lỗ hổng với từng cơ chế chống CSRF dựa trên các request và kết quả mô phỏng thật trong cơ sở dữ liệu.',
+        )}
         actions={
           <button
             type="button"
@@ -155,7 +174,7 @@ export function ComparisonPage() {
             className="soc-btn soc-btn-secondary"
           >
             <ArrowsClockwise size={16} weight="regular" />
-            <span>Refresh Comparison</span>
+            <span>{t('Refresh Comparison', 'Làm mới so sánh')}</span>
           </button>
         }
       />
@@ -169,19 +188,24 @@ export function ComparisonPage() {
         />
       )}
 
-      {/* Comparison Chart */}
       <section className="soc-panel p-5 space-y-4" aria-labelledby="comparison-chart-heading">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 id="comparison-chart-heading" className="text-base font-semibold text-[var(--text-primary)]">
-              Allowed vs. Rejected Requests &amp; Simulation Outcomes by Mode
+              {t(
+                'Allowed vs. Rejected Requests & Simulation Outcomes by Mode',
+                'So sánh Request Cho phép / Bị chặn & Kết quả Mô phỏng theo từng cơ chế',
+              )}
             </h2>
             <p className="text-xs text-[var(--text-muted)]">
-              Rendered strictly from /api/monitoring/comparison (security_events + attack_simulations)
+              {t(
+                'Rendered strictly from /api/monitoring/comparison (security_events + attack_simulations)',
+                'Tổng hợp trực tiếp từ /api/monitoring/comparison (security_events + attack_simulations)',
+              )}
             </p>
           </div>
           <Badge tone="muted" mono>
-            AUTHENTIC DB METRICS
+            {t('AUTHENTIC DB METRICS', 'DỮ LIỆU DB THẬT')}
           </Badge>
         </div>
 
@@ -189,15 +213,18 @@ export function ComparisonPage() {
           <SkeletonRows rows={5} />
         ) : !hasAnyRecordedData ? (
           <EmptyState
-            title="No comparison runs recorded yet"
-            description="Run cross-site attacks against Vulnerable Mode and Protected Modes in Attack Lab or Protection Lab to populate real comparison bars."
+            title={t('No comparison runs recorded yet', 'Chưa có dữ liệu so sánh nào')}
+            description={t(
+              'Run cross-site attacks against Vulnerable Mode and Protected Modes in Attack Lab or Protection Lab to populate real comparison bars.',
+              'Hãy chạy thử tấn công xuyên trang vào chế độ Lỗ hổng và các chế độ Phòng thủ để điền biểu đồ so sánh thực tế.',
+            )}
             action={
               <div className="flex flex-wrap gap-2">
                 <Link to="/attack-lab" className="soc-btn soc-btn-primary no-underline">
-                  Launch Attack Simulation
+                  {t('Launch Attack Simulation', 'Chạy mô phỏng tấn công')}
                 </Link>
                 <Link to="/protection-lab" className="soc-btn soc-btn-secondary no-underline">
-                  Run Protection Probes
+                  {t('Run Protection Probes', 'Thử cơ chế phòng thủ')}
                 </Link>
               </div>
             }
@@ -231,21 +258,20 @@ export function ComparisonPage() {
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
-                <Bar dataKey="allowed" name="Allowed Events" fill="var(--chart-allowed)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="rejected" name="Rejected Events" fill="var(--chart-rejected)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="exploitedSimulations" name="Exploited Sims" fill="var(--chart-warn)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="blockedSimulations" name="Blocked Sims" fill="var(--chart-accent)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="allowed" name={t('Allowed Events', 'Sự kiện cho phép')} fill="var(--chart-allowed)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="rejected" name={t('Rejected Events', 'Sự kiện bị chặn')} fill="var(--chart-rejected)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="exploitedSimulations" name={t('Exploited Sims', 'Mô phỏng bị hack')} fill="var(--chart-warn)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="blockedSimulations" name={t('Blocked Sims', 'Mô phỏng đã chặn')} fill="var(--chart-accent)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         )}
       </section>
 
-      {/* Vulnerable vs. Protected Behavior Matrix */}
       <section className="soc-panel overflow-hidden" aria-labelledby="matrix-heading">
         <div className="border-b border-[var(--border-subtle)] px-4 py-3">
           <h2 id="matrix-heading" className="text-sm font-semibold text-[var(--text-primary)]">
-            Vulnerable vs. Protected Behavior Matrix
+            {t('Vulnerable vs. Protected Behavior Matrix', 'Ma trận hành vi Lỗ hổng vs. Phòng thủ')}
           </h2>
         </div>
 
@@ -256,14 +282,14 @@ export function ComparisonPage() {
             <table className="soc-table">
               <thead>
                 <tr>
-                  <th>Mode</th>
-                  <th>Classification</th>
-                  <th>Observed Total</th>
-                  <th>Allowed</th>
-                  <th>Rejected</th>
-                  <th>Block Rate</th>
-                  <th>Simulations (Exploited / Blocked)</th>
-                  <th>Security Behavior</th>
+                  <th>{t('Mode', 'Chế độ')}</th>
+                  <th>{t('Classification', 'Phân loại')}</th>
+                  <th>{t('Observed Total', 'Tổng ghi nhận')}</th>
+                  <th>{t('Allowed', 'Cho phép')}</th>
+                  <th>{t('Rejected', 'Bị chặn')}</th>
+                  <th>{t('Block Rate', 'Tỷ lệ chặn')}</th>
+                  <th>{t('Simulations (Exploited / Blocked)', 'Mô phỏng (Bị hack / Đã chặn)')}</th>
+                  <th>{t('Security Behavior', 'Hành vi bảo mật')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -287,29 +313,21 @@ export function ComparisonPage() {
                           />
                         )}
                       </td>
-                      <td className="font-mono-tabular text-xs text-[var(--text-primary)]">
-                        {row.total}
-                      </td>
-                      <td className="font-mono-tabular text-xs text-[var(--sem-allowed-fg)]">
-                        {row.allowed}
-                      </td>
-                      <td className="font-mono-tabular text-xs text-[var(--sem-danger-fg)]">
-                        {row.rejected}
-                      </td>
-                      <td className="font-mono-tabular text-xs text-[var(--text-primary)]">
-                        {blockRate}
-                      </td>
+                      <td className="font-mono-tabular text-xs text-[var(--text-primary)]">{row.total}</td>
+                      <td className="font-mono-tabular text-xs text-[var(--sem-allowed-fg)]">{row.allowed}</td>
+                      <td className="font-mono-tabular text-xs text-[var(--sem-danger-fg)]">{row.rejected}</td>
+                      <td className="font-mono-tabular text-xs text-[var(--text-primary)]">{blockRate}</td>
                       <td className="font-mono-tabular text-xs">
                         <span className="text-[var(--sem-danger-fg)]">
-                          {row.exploitedSimulations} exploited
+                          {row.exploitedSimulations} {t('exploited', 'bị hack')}
                         </span>{' '}
                         /{' '}
                         <span className="text-[var(--sem-allowed-fg)]">
-                          {row.blockedSimulations} blocked
+                          {row.blockedSimulations} {t('blocked', 'đã chặn')}
                         </span>
                       </td>
                       <td className="max-w-sm text-xs text-[var(--text-muted)]">
-                        {meta?.behavior ?? 'Custom recorded mode.'}
+                        {meta ? t(meta.behaviorEn, meta.behaviorVi) : t('Custom recorded mode.', 'Chế độ tùy chỉnh.')}
                       </td>
                     </tr>
                   );

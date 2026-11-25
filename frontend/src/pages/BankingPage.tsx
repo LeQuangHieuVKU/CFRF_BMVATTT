@@ -12,6 +12,7 @@ import {
 } from '@phosphor-icons/react';
 import { apiRequest, ApiError } from '../api/client';
 import { useAuth } from '../context/useAuth';
+import { useI18n } from '../context/useI18n';
 import type {
   AccountDto,
   DirectoryEntryDto,
@@ -32,20 +33,45 @@ interface DemoAccountPreset {
   username: string;
   password: string;
   role: 'USER' | 'ADMIN';
-  note: string;
+  noteEn: string;
+  noteVi: string;
 }
 
 const DEMO_ACCOUNTS: DemoAccountPreset[] = [
-  { username: 'alice', password: 'Password123!', role: 'USER', note: 'Primary victim ($10,000 + $2,500)' },
-  { username: 'bob', password: 'Password123!', role: 'USER', note: 'Peer recipient ($5,000)' },
-  { username: 'mallory', password: 'Password123!', role: 'USER', note: 'Attacker account ($1,000)' },
-  { username: 'admin', password: 'AdminPass123!', role: 'ADMIN', note: 'Lab controls & reset ($25,000)' },
+  {
+    username: 'alice',
+    password: 'Password123!',
+    role: 'USER',
+    noteEn: 'Primary victim ($10,000 + $2,500)',
+    noteVi: 'Nạn nhân chính ($10,000 + $2,500)',
+  },
+  {
+    username: 'bob',
+    password: 'Password123!',
+    role: 'USER',
+    noteEn: 'Peer recipient ($5,000)',
+    noteVi: 'Người nhận hợp lệ ($5,000)',
+  },
+  {
+    username: 'mallory',
+    password: 'Password123!',
+    role: 'USER',
+    noteEn: 'Attacker account ($1,000)',
+    noteVi: 'Tài khoản kẻ tấn công ($1,000)',
+  },
+  {
+    username: 'admin',
+    password: 'AdminPass123!',
+    role: 'ADMIN',
+    noteEn: 'Lab controls & reset ($25,000)',
+    noteVi: 'Quản trị cấu hình & reset ($25,000)',
+  },
 ];
 
 export function BankingPage() {
   const { user, cookiePolicy, login, register, refreshCookiePolicy } = useAuth();
+  const { t } = useI18n();
 
-  // Auth form state
   const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState<string>('alice');
   const [password, setPassword] = useState<string>('Password123!');
@@ -53,14 +79,12 @@ export function BankingPage() {
   const [authError, setAuthError] = useState<ApiError | null>(null);
   const [registerNotice, setRegisterNotice] = useState<string | null>(null);
 
-  // Banking data state
   const [accounts, setAccounts] = useState<AccountDto[]>([]);
   const [directory, setDirectory] = useState<DirectoryEntryDto[]>([]);
   const [transactions, setTransactions] = useState<TransactionDto[]>([]);
   const [loadingBank, setLoadingBank] = useState<boolean>(false);
   const [bankError, setBankError] = useState<ApiError | null>(null);
 
-  // Transfer form state
   const [fromAccount, setFromAccount] = useState<string>('');
   const [toAccount, setToAccount] = useState<string>('');
   const [amount, setAmount] = useState<string>('100.00');
@@ -100,12 +124,18 @@ export function BankingPage() {
       setBankError(
         err instanceof ApiError
           ? err
-          : new ApiError({ status: 0, message: 'Failed to fetch banking accounts and ledger.' }),
+          : new ApiError({
+              status: 0,
+              message: t(
+                'Failed to fetch banking accounts and ledger.',
+                'Không thể tải danh sách tài khoản và lịch sử giao dịch.',
+              ),
+            }),
       );
     } finally {
       setLoadingBank(false);
     }
-  }, [user]);
+  }, [user, t]);
 
   useEffect(() => {
     if (!user) return;
@@ -161,7 +191,7 @@ export function BankingPage() {
         new ApiError({
           status: 400,
           reasonCode: 'VALIDATION_ERROR',
-          message: 'Username and password are required.',
+          message: t('Username and password are required.', 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.'),
         }),
       );
       return;
@@ -174,7 +204,10 @@ export function BankingPage() {
       } else {
         const res = await register(username.trim(), password);
         setRegisterNotice(
-          `Created account ${res.user.username} with starter account ${res.starterAccount.accountNumber} (${formatCurrency(res.starterAccount.balance, res.starterAccount.currency)}). Sign in below to activate a session.`,
+          t(
+            `Created account ${res.user.username} with starter account ${res.starterAccount.accountNumber} (${formatCurrency(res.starterAccount.balance, res.starterAccount.currency)}). Sign in below to activate a session.`,
+            `Đã tạo tài khoản ${res.user.username} kèm tài khoản ngân hàng ${res.starterAccount.accountNumber} (${formatCurrency(res.starterAccount.balance, res.starterAccount.currency)}). Hãy đăng nhập bên dưới để khởi tạo phiên.`,
+          ),
         );
         setUsername(res.user.username);
         setAuthTab('login');
@@ -183,7 +216,7 @@ export function BankingPage() {
       setAuthError(
         err instanceof ApiError
           ? err
-          : new ApiError({ status: 0, message: 'Authentication request failed.' }),
+          : new ApiError({ status: 0, message: t('Authentication request failed.', 'Yêu cầu xác thực thất bại.') }),
       );
     } finally {
       setAuthSubmitting(false);
@@ -198,10 +231,10 @@ export function BankingPage() {
 
     const parsedAmount = Number(amount);
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      errs.amount = 'Enter a transfer amount greater than 0.00.';
+      errs.amount = t('Enter a transfer amount greater than 0.00.', 'Nhập số tiền chuyển lớn hơn 0.00.');
     }
     if (!fromAccount || !toAccount || fromAccount === toAccount) {
-      errs.accounts = 'Source and recipient accounts must be different.';
+      errs.accounts = t('Source and recipient accounts must be different.', 'Tài khoản nguồn và tài khoản nhận phải khác nhau.');
     }
     setFieldErrors(errs);
     if (Object.keys(errs).length > 0) return;
@@ -224,7 +257,7 @@ export function BankingPage() {
       setTransferError(
         err instanceof ApiError
           ? err
-          : new ApiError({ status: 0, message: 'Transfer execution failed.' }),
+          : new ApiError({ status: 0, message: t('Transfer execution failed.', 'Thực hiện chuyển tiền thất bại.') }),
       );
     } finally {
       setTransferring(false);
@@ -234,8 +267,11 @@ export function BankingPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Banking Simulation"
-        description="Authenticate with session cookies, inspect safe cookie attributes, and execute atomic transfers under Production Layered Defense (Chain 4)."
+        title={t('Banking Simulation', 'Ngân hàng Mô phỏng')}
+        description={t(
+          'Authenticate with session cookies, inspect safe cookie attributes, and execute atomic transfers under Production Layered Defense (Chain 4).',
+          'Đăng nhập bằng session cookie, kiểm tra thuộc tính cookie an toàn và thực hiện chuyển tiền có bảo vệ đa lớp Production (Chain 4).',
+        )}
         actions={
           user && (
             <button
@@ -247,7 +283,7 @@ export function BankingPage() {
               className="soc-btn soc-btn-secondary"
             >
               <ArrowsClockwise size={16} weight="regular" />
-              <span>Refresh Ledger</span>
+              <span>{t('Refresh Ledger', 'Làm mới sổ cái')}</span>
             </button>
           )
         }
@@ -255,11 +291,12 @@ export function BankingPage() {
 
       {!user ? (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Login / Register Panel */}
           <section className="lg:col-span-7 soc-panel p-5 space-y-5" aria-labelledby="auth-heading">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
               <h2 id="auth-heading" className="text-base font-semibold text-[var(--text-primary)]">
-                {authTab === 'login' ? 'Sign in to Simulated Bank' : 'Register New Demo Account'}
+                {authTab === 'login'
+                  ? t('Sign in to Simulated Bank', 'Đăng nhập Ngân hàng Mô phỏng')
+                  : t('Register New Demo Account', 'Đăng ký Tài khoản Demo mới')}
               </h2>
               <div className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5">
                 <button
@@ -274,7 +311,7 @@ export function BankingPage() {
                       : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  Sign In
+                  {t('Sign In', 'Đăng nhập')}
                 </button>
                 <button
                   type="button"
@@ -290,7 +327,7 @@ export function BankingPage() {
                       : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  Register
+                  {t('Register', 'Đăng ký')}
                 </button>
               </div>
             </div>
@@ -298,7 +335,7 @@ export function BankingPage() {
             {authTab === 'login' && (
               <div className="space-y-2">
                 <p className="text-xs font-medium text-[var(--text-muted)]">
-                  Seeded demo credentials (click to populate form)
+                  {t('Seeded demo credentials (click to populate form)', 'Tài khoản demo có sẵn (bấm để tự điền)')}
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {DEMO_ACCOUNTS.map((preset) => (
@@ -320,7 +357,9 @@ export function BankingPage() {
                           {preset.role}
                         </Badge>
                       </div>
-                      <span className="mt-0.5 text-xs text-[var(--text-muted)]">{preset.note}</span>
+                      <span className="mt-0.5 text-xs text-[var(--text-muted)]">
+                        {t(preset.noteEn, preset.noteVi)}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -349,7 +388,7 @@ export function BankingPage() {
             <form onSubmit={handleAuthSubmit} className="space-y-4">
               <div>
                 <label htmlFor="auth-username" className="soc-label">
-                  Username
+                  {t('Username', 'Tên đăng nhập')}
                 </label>
                 <input
                   id="auth-username"
@@ -367,7 +406,7 @@ export function BankingPage() {
 
               <div>
                 <label htmlFor="auth-password" className="soc-label">
-                  Password
+                  {t('Password', 'Mật khẩu')}
                 </label>
                 <input
                   id="auth-password"
@@ -379,7 +418,11 @@ export function BankingPage() {
                   className="soc-input font-mono-tabular"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={authTab === 'register' ? 'Minimum 8 characters' : 'Enter password'}
+                  placeholder={
+                    authTab === 'register'
+                      ? t('Minimum 8 characters', 'Tối thiểu 8 ký tự')
+                      : t('Enter password', 'Nhập mật khẩu')
+                  }
                 />
               </div>
 
@@ -391,19 +434,26 @@ export function BankingPage() {
                 {authTab === 'login' ? (
                   <>
                     <SignIn size={16} weight="regular" />
-                    <span>{authSubmitting ? 'Signing in...' : 'Sign in and issue session cookie'}</span>
+                    <span>
+                      {authSubmitting
+                        ? t('Signing in...', 'Đang đăng nhập...')
+                        : t('Sign in and issue session cookie', 'Đăng nhập và cấp cookie phiên')}
+                    </span>
                   </>
                 ) : (
                   <>
                     <UserPlus size={16} weight="regular" />
-                    <span>{authSubmitting ? 'Creating account...' : 'Create demo account'}</span>
+                    <span>
+                      {authSubmitting
+                        ? t('Creating account...', 'Đang tạo tài khoản...')
+                        : t('Create demo account', 'Tạo tài khoản demo')}
+                    </span>
                   </>
                 )}
               </button>
             </form>
           </section>
 
-          {/* Cookie Policy Inspector (available pre-login too) */}
           <CookieInspectorCard cookiePolicy={cookiePolicy} />
         </div>
       ) : (
@@ -417,10 +467,9 @@ export function BankingPage() {
             />
           )}
 
-          {/* User Accounts Row */}
           <section aria-labelledby="accounts-heading" className="space-y-3">
             <h2 id="accounts-heading" className="text-sm font-semibold text-[var(--text-primary)]">
-              Authenticated Accounts ({user.username})
+              {t(`Authenticated Accounts (${user.username})`, `Tài khoản đang đăng nhập (${user.username})`)}
             </h2>
             {loadingBank && accounts.length === 0 ? (
               <SkeletonCards count={2} />
@@ -440,7 +489,9 @@ export function BankingPage() {
                       </Badge>
                     </div>
                     <div>
-                      <div className="text-xs text-[var(--text-muted)]">Available Balance</div>
+                      <div className="text-xs text-[var(--text-muted)]">
+                        {t('Available Balance', 'Số dư khả dụng')}
+                      </div>
                       <div className="font-mono-tabular text-2xl font-semibold text-[var(--text-primary)]">
                         {formatCurrency(acc.balance, acc.currency)}
                       </div>
@@ -451,23 +502,19 @@ export function BankingPage() {
             )}
           </section>
 
-          {/* Split Workspace: Production Transfer Form + Cookie Attribute Inspector */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <section
-              className="lg:col-span-7 soc-panel p-5 space-y-4"
-              aria-labelledby="transfer-heading"
-            >
+            <section className="lg:col-span-7 soc-panel p-5 space-y-4" aria-labelledby="transfer-heading">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
                 <div>
                   <h2 id="transfer-heading" className="text-base font-semibold text-[var(--text-primary)]">
-                    Production Layered Transfer
+                    {t('Production Layered Transfer', 'Chuyển tiền có bảo vệ đa lớp (Production)')}
                   </h2>
                   <p className="font-mono-tabular text-xs text-[var(--text-muted)]">
                     POST /api/bank/transfers (application/json, X-CSRF-TOKEN, Origin / Sec-Fetch-Site)
                   </p>
                 </div>
                 <Badge tone="allowed" mono>
-                  CHAIN 4 PROTECTED
+                  {t('CHAIN 4 PROTECTED', 'BẢO VỆ CHAIN 4')}
                 </Badge>
               </div>
 
@@ -488,20 +535,21 @@ export function BankingPage() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 font-semibold text-[var(--sem-allowed-fg)]">
                       <CheckCircle size={16} weight="regular" />
-                      <span>Transfer Completed</span>
+                      <span>{t('Transfer Completed', 'Chuyển tiền thành công')}</span>
                     </div>
                     {receipt.securityEventId && (
                       <Link
                         to={`/inspector?eventId=${receipt.securityEventId}`}
                         className="font-mono-tabular text-[var(--accent)] no-underline hover:underline"
                       >
-                        Inspect Event #{receipt.securityEventId}
+                        {t(`Inspect Event #${receipt.securityEventId}`, `Soi Event #${receipt.securityEventId}`)}
                       </Link>
                     )}
                   </div>
                   <div className="font-mono-tabular text-[var(--text-primary)]">
-                    TX #{receipt.transactionId}: {receipt.fromAccountNumber} -&gt; {receipt.toAccountNumber} for{' '}
-                    {formatCurrency(receipt.amount)} | Balance after: {formatCurrency(receipt.fromBalanceAfter)}
+                    TX #{receipt.transactionId}: {receipt.fromAccountNumber} -&gt; {receipt.toAccountNumber} ({' '}
+                    {formatCurrency(receipt.amount)}) | {t('Balance after:', 'Số dư sau GD:')}{' '}
+                    {formatCurrency(receipt.fromBalanceAfter)}
                   </div>
                 </div>
               )}
@@ -510,7 +558,7 @@ export function BankingPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="transfer-from" className="soc-label">
-                      Source Account (Owned)
+                      {t('Source Account (Owned)', 'Tài khoản nguồn (của bạn)')}
                     </label>
                     <select
                       id="transfer-from"
@@ -528,7 +576,7 @@ export function BankingPage() {
 
                   <div>
                     <label htmlFor="transfer-to" className="soc-label">
-                      Recipient Account (Directory)
+                      {t('Recipient Account (Directory)', 'Tài khoản nhận')}
                     </label>
                     <select
                       id="transfer-to"
@@ -554,7 +602,7 @@ export function BankingPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="transfer-amount" className="soc-label">
-                      Amount (USD)
+                      {t('Amount (USD)', 'Số tiền (USD)')}
                     </label>
                     <input
                       id="transfer-amount"
@@ -574,7 +622,7 @@ export function BankingPage() {
 
                   <div>
                     <label htmlFor="transfer-note" className="soc-label">
-                      Reference Note (Optional)
+                      {t('Reference Note (Optional)', 'Nội dung chuyển tiền (tùy chọn)')}
                     </label>
                     <input
                       id="transfer-note"
@@ -583,7 +631,7 @@ export function BankingPage() {
                       className="soc-input"
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      placeholder="Monthly invoice settlement"
+                      placeholder={t('Monthly invoice settlement', 'Ví dụ: Thanh toán hóa đơn')}
                     />
                   </div>
                 </div>
@@ -594,7 +642,11 @@ export function BankingPage() {
                   className="soc-btn soc-btn-primary"
                 >
                   <PaperPlaneTilt size={16} weight="regular" />
-                  <span>{transferring ? 'Executing transfer...' : 'Send Protected Transfer'}</span>
+                  <span>
+                    {transferring
+                      ? t('Executing transfer...', 'Đang chuyển tiền...')
+                      : t('Send Protected Transfer', 'Thực hiện chuyển tiền an toàn')}
+                  </span>
                 </button>
               </form>
             </section>
@@ -602,14 +654,13 @@ export function BankingPage() {
             <CookieInspectorCard cookiePolicy={cookiePolicy} />
           </div>
 
-          {/* Transaction Ledger */}
           <section className="soc-panel overflow-hidden" aria-labelledby="ledger-heading">
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
               <h2 id="ledger-heading" className="text-sm font-semibold text-[var(--text-primary)]">
-                Account Transaction Ledger
+                {t('Account Transaction Ledger', 'Lịch sử giao dịch tài khoản')}
               </h2>
               <span className="font-mono-tabular text-xs text-[var(--text-muted)]">
-                {transactions.length} recorded
+                {transactions.length} {t('recorded', 'giao dịch')}
               </span>
             </div>
 
@@ -618,8 +669,11 @@ export function BankingPage() {
             ) : transactions.length === 0 ? (
               <div className="p-4">
                 <EmptyState
-                  title="No transactions recorded for this user yet"
-                  description="Submit a Production Layered Transfer above or run a lab transfer to record atomic ledger entries."
+                  title={t('No transactions recorded for this user yet', 'Chưa có giao dịch nào cho tài khoản này')}
+                  description={t(
+                    'Submit a Production Layered Transfer above or run a lab transfer to record atomic ledger entries.',
+                    'Hãy thực hiện chuyển tiền phía trên hoặc chạy thử trong Lab để ghi nhận giao dịch vào sổ cái.',
+                  )}
                 />
               </div>
             ) : (
@@ -628,13 +682,13 @@ export function BankingPage() {
                   <thead>
                     <tr>
                       <th>ID</th>
-                      <th>Timestamp</th>
-                      <th>From</th>
-                      <th>To</th>
-                      <th>Amount</th>
-                      <th>Initiated Via</th>
-                      <th>Event</th>
-                      <th>Note</th>
+                      <th>{t('Timestamp', 'Thời gian')}</th>
+                      <th>{t('From', 'Từ TK')}</th>
+                      <th>{t('To', 'Đến TK')}</th>
+                      <th>{t('Amount', 'Số tiền')}</th>
+                      <th>{t('Initiated Via', 'Kênh thực hiện')}</th>
+                      <th>{t('Event', 'Sự kiện')}</th>
+                      <th>{t('Note', 'Ghi chú')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -642,9 +696,7 @@ export function BankingPage() {
                       const isVulnerable = tx.initiatedVia.includes('VULNERABLE');
                       return (
                         <tr key={tx.id}>
-                          <td className="font-mono-tabular text-xs text-[var(--text-muted)]">
-                            #{tx.id}
-                          </td>
+                          <td className="font-mono-tabular text-xs text-[var(--text-muted)]">#{tx.id}</td>
                           <td className="font-mono-tabular text-xs text-[var(--text-muted)]">
                             {formatTimestamp(tx.createdAt)}
                           </td>
@@ -696,6 +748,7 @@ function CookieInspectorCard({
 }: {
   cookiePolicy: ReturnType<typeof useAuth>['cookiePolicy'];
 }) {
+  const { t } = useI18n();
   return (
     <section
       className="lg:col-span-5 soc-panel p-5 space-y-4 h-fit"
@@ -705,21 +758,21 @@ function CookieInspectorCard({
         <div className="flex items-center gap-2">
           <Cookie size={18} weight="regular" className="text-[var(--sem-warn-fg)]" />
           <h2 id="cookie-inspector-heading" className="text-base font-semibold text-[var(--text-primary)]">
-            Cookie Attribute Inspector
+            {t('Cookie Attribute Inspector', 'Kiểm tra thuộc tính Cookie')}
           </h2>
         </div>
         <Badge tone="muted" mono>
-          SAFE METADATA ONLY
+          {t('SAFE METADATA ONLY', 'CHỈ METADATA AN TOÀN')}
         </Badge>
       </div>
 
       <dl className="grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
-        <dt className="text-[var(--text-muted)]">Cookie Name</dt>
+        <dt className="text-[var(--text-muted)]">{t('Cookie Name', 'Tên Cookie')}</dt>
         <dd className="font-mono-tabular text-right text-[var(--text-primary)]">
           {cookiePolicy?.cookieName ?? 'JSESSIONID'}
         </dd>
 
-        <dt className="text-[var(--text-muted)]">Configured SameSite</dt>
+        <dt className="text-[var(--text-muted)]">{t('Configured SameSite', 'Chế độ SameSite')}</dt>
         <dd className="text-right">
           <Badge
             tone={
@@ -740,7 +793,7 @@ function CookieInspectorCard({
           {String(cookiePolicy?.httpOnly ?? true)}
         </dd>
 
-        <dt className="text-[var(--text-muted)]">Secure Flag Active</dt>
+        <dt className="text-[var(--text-muted)]">{t('Secure Flag Active', 'Cờ Secure đang bật')}</dt>
         <dd className="font-mono-tabular text-right text-[var(--text-primary)]">
           {String(cookiePolicy?.secureFlagActive ?? false)}
         </dd>
@@ -750,12 +803,12 @@ function CookieInspectorCard({
           {cookiePolicy?.path ?? '/'}
         </dd>
 
-        <dt className="text-[var(--text-muted)]">Session Active</dt>
+        <dt className="text-[var(--text-muted)]">{t('Session Active', 'Phiên đang hoạt động')}</dt>
         <dd className="font-mono-tabular text-right text-[var(--text-primary)]">
           {String(cookiePolicy?.sessionActive ?? false)}
         </dd>
 
-        <dt className="text-[var(--text-muted)]">Session Timeout</dt>
+        <dt className="text-[var(--text-muted)]">{t('Session Timeout', 'Thời hạn phiên')}</dt>
         <dd className="font-mono-tabular text-right text-[var(--text-primary)]">
           {cookiePolicy?.maxInactiveIntervalSeconds ?? 1800}s
         </dd>
@@ -764,13 +817,13 @@ function CookieInspectorCard({
       <div className="soc-elevated p-3 text-xs text-[var(--text-muted)] space-y-1.5">
         <div className="flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
           <ShieldCheck size={15} weight="regular" className="text-[var(--sem-allowed-fg)]" />
-          <span>Zero raw cookie exposure</span>
+          <span>{t('Zero raw cookie exposure', 'Không bao giờ lộ giá trị cookie thô')}</span>
         </div>
         <p>
-          Because <code className="font-mono-tabular">JSESSIONID</code> is marked{' '}
-          <code className="font-mono-tabular">HttpOnly</code>, client JavaScript cannot read its raw value. This
-          inspector displays server-reported policy attributes from{' '}
-          <code className="font-mono-tabular">/api/auth/cookie-info</code> only.
+          {t(
+            'Because JSESSIONID is marked HttpOnly, client JavaScript cannot read its raw value. This inspector displays server-reported policy attributes from /api/auth/cookie-info only.',
+            'Vì JSESSIONID có cờ HttpOnly nên JavaScript phía trình duyệt không thể đọc giá trị thô. Bảng này chỉ hiển thị metadata cấu hình an toàn từ /api/auth/cookie-info.',
+          )}
         </p>
       </div>
     </section>
