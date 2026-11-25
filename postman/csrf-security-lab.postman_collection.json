@@ -1,0 +1,484 @@
+{
+  "info": {
+    "name": "CSRF Security Lab API & Security Verification Suite",
+    "description": "Reproducible API and CSRF security assertions covering TC01-TC06 and TC08-TC14 against the local CSRF Security Lab.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. Auth & Bootstrap",
+      "item": [
+        {
+          "name": "Login as Alice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200 on login', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Authenticated username is alice', () => pm.expect(json.user.username).to.eql('alice'));",
+                  "pm.test('Set-Cookie contains JSESSIONID and HttpOnly', () => {",
+                  "  const sc = pm.response.headers.get('Set-Cookie') || '';",
+                  "  pm.expect(sc).to.include('JSESSIONID=');",
+                  "  pm.expect(sc).to.include('HttpOnly');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"{{aliceUsername}}\",\"password\":\"{{alicePassword}}\"}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Fetch Synchronizer CSRF Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200 on CSRF fetch', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.environment.set('csrfToken', json.token);",
+                  "pm.test('Non-empty CSRF token captured', () => pm.expect(json.token).to.be.a('string').and.not.be.empty);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/csrf"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Synchronizer Token (TC01-TC03)",
+      "item": [
+        {
+          "name": "TC01 - Valid Request with Valid CSRF Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC01 returns 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Transfer executed', () => pm.expect(pm.response.json().executed).to.eql(true));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "fromAccountNumber", "value": "ACC-ALICE-001" },
+                { "key": "toAccountNumber", "value": "ACC-BOB-001" },
+                { "key": "amount", "value": "25.00" }
+              ]
+            },
+            "url": "{{baseUrl}}/api/lab/protected/synchronizer/transfer"
+          }
+        },
+        {
+          "name": "TC02 - Missing CSRF Token Rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC02 returns 403 Forbidden', () => pm.response.to.have.status(403));",
+                  "pm.test('Reason code is CSRF_TOKEN_MISSING', () => pm.expect(pm.response.json().reasonCode).to.eql('CSRF_TOKEN_MISSING'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "fromAccountNumber", "value": "ACC-ALICE-001" },
+                { "key": "toAccountNumber", "value": "ACC-MALLORY-001" },
+                { "key": "amount", "value": "25.00" }
+              ]
+            },
+            "url": "{{baseUrl}}/api/lab/protected/synchronizer/transfer"
+          }
+        },
+        {
+          "name": "TC03 - Invalid Forged CSRF Token Rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC03 returns 403 Forbidden', () => pm.response.to.have.status(403));",
+                  "pm.test('Reason code is CSRF_TOKEN_INVALID', () => pm.expect(pm.response.json().reasonCode).to.eql('CSRF_TOKEN_INVALID'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+              { "key": "X-CSRF-TOKEN", "value": "forged-invalid-token-123" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "fromAccountNumber", "value": "ACC-ALICE-001" },
+                { "key": "toAccountNumber", "value": "ACC-MALLORY-001" },
+                { "key": "amount", "value": "25.00" }
+              ]
+            },
+            "url": "{{baseUrl}}/api/lab/protected/synchronizer/transfer"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Origin, Referer & Fetch Metadata (TC06, TC13, TC14)",
+      "item": [
+        {
+          "name": "TC06a - Trusted Origin Accepted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Trusted Origin returns 200', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+              { "key": "Origin", "value": "{{trustedOrigin}}" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "fromAccountNumber", "value": "ACC-ALICE-001" },
+                { "key": "toAccountNumber", "value": "ACC-BOB-001" },
+                { "key": "amount", "value": "10.00" }
+              ]
+            },
+            "url": "{{baseUrl}}/api/lab/protected/origin/transfer"
+          }
+        },
+        {
+          "name": "TC06b - Untrusted Origin & Prefix Spoof Rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Untrusted Origin returns 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Reason code is ORIGIN_UNTRUSTED', () => pm.expect(pm.response.json().reasonCode).to.eql('ORIGIN_UNTRUSTED'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+              { "key": "Origin", "value": "http://localhost:5173.evil.local" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "fromAccountNumber", "value": "ACC-ALICE-001" },
+                { "key": "toAccountNumber", "value": "ACC-MALLORY-001" },
+                { "key": "amount", "value": "10.00" }
+              ]
+            },
+            "url": "{{baseUrl}}/api/lab/protected/origin/transfer"
+          }
+        },
+        {
+          "name": "TC06c - Origin: null Rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Origin: null returns 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Reason code is ORIGIN_NULL', () => pm.expect(pm.response.json().reasonCode).to.eql('ORIGIN_NULL'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+              { "key": "Origin", "value": "null" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "fromAccountNumber", "value": "ACC-ALICE-001" },
+                { "key": "toAccountNumber", "value": "ACC-MALLORY-001" },
+                { "key": "amount", "value": "10.00" }
+              ]
+            },
+            "url": "{{baseUrl}}/api/lab/protected/origin/transfer"
+          }
+        },
+        {
+          "name": "TC13 - Missing Referer Fails Closed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Missing Referer returns 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Reason code is REFERER_MISSING', () => pm.expect(pm.response.json().reasonCode).to.eql('REFERER_MISSING'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "fromAccountNumber", "value": "ACC-ALICE-001" },
+                { "key": "toAccountNumber", "value": "ACC-MALLORY-001" },
+                { "key": "amount", "value": "10.00" }
+              ]
+            },
+            "url": "{{baseUrl}}/api/lab/protected/referer/transfer"
+          }
+        },
+        {
+          "name": "TC14 - Fetch Metadata Cross-Site Rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cross-site Sec-Fetch-Site returns 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Reason code is FETCH_METADATA_CROSS_SITE', () => pm.expect(pm.response.json().reasonCode).to.eql('FETCH_METADATA_CROSS_SITE'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+              { "key": "Sec-Fetch-Site", "value": "cross-site" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "fromAccountNumber", "value": "ACC-ALICE-001" },
+                { "key": "toAccountNumber", "value": "ACC-MALLORY-001" },
+                { "key": "amount", "value": "10.00" }
+              ]
+            },
+            "url": "{{baseUrl}}/api/lab/protected/fetch-metadata/transfer"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Double Submit Naive vs Signed (TC11-TC12)",
+      "item": [
+        {
+          "name": "Issue Signed Double Submit Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200 issuing signed token', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('signedDoubleSubmitToken', pm.response.json().token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/lab/protected/double-submit-signed/token"
+          }
+        },
+        {
+          "name": "TC12 - Signed Double Submit Valid Request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Valid signed double submit returns 200', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+              { "key": "X-CSRF-TOKEN", "value": "{{signedDoubleSubmitToken}}" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "fromAccountNumber", "value": "ACC-ALICE-001" },
+                { "key": "toAccountNumber", "value": "ACC-BOB-001" },
+                { "key": "amount", "value": "10.00" }
+              ]
+            },
+            "url": "{{baseUrl}}/api/lab/protected/double-submit-signed/transfer"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Method Safety, Authorization & Production Banking (TC08-TC10)",
+      "item": [
+        {
+          "name": "TC08 - GET Rejected on Protected Banking Transfers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC08 returns 405 Method Not Allowed', () => pm.response.to.have.status(405));",
+                  "pm.test('Reason code is METHOD_NOT_ALLOWED', () => pm.expect(pm.response.json().reasonCode).to.eql('METHOD_NOT_ALLOWED'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/bank/transfers?fromAccountNumber=ACC-ALICE-001&toAccountNumber=ACC-MALLORY-001&amount=10"
+          }
+        },
+        {
+          "name": "TC09 - Cross-Account IDOR Rejected Even with Valid CSRF",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC09 returns 403 Forbidden', () => pm.response.to.have.status(403));",
+                  "pm.test('Reason code is UNAUTHORIZED_ACCOUNT_ACCESS', () => pm.expect(pm.response.json().reasonCode).to.eql('UNAUTHORIZED_ACCOUNT_ACCESS'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{trustedOrigin}}" },
+              { "key": "Sec-Fetch-Site", "value": "same-origin" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fromAccountNumber\":\"ACC-BOB-001\",\"toAccountNumber\":\"ACC-ALICE-001\",\"amount\":50.00,\"note\":\"IDOR test\"}"
+            },
+            "url": "{{baseUrl}}/api/bank/transfers"
+          }
+        },
+        {
+          "name": "TC10 - Valid Production Layered Banking Transfer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('TC10 returns 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Security event linked', () => pm.expect(pm.response.json().securityEventId).to.be.a('number'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" },
+              { "key": "Origin", "value": "{{trustedOrigin}}" },
+              { "key": "Sec-Fetch-Site", "value": "same-origin" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fromAccountNumber\":\"ACC-ALICE-001\",\"toAccountNumber\":\"ACC-BOB-001\",\"amount\":50.00,\"note\":\"Postman TC10\"}"
+            },
+            "url": "{{baseUrl}}/api/bank/transfers"
+          }
+        },
+        {
+          "name": "TC05 - Logout & Verify Stale Request Returns JSON 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Logout returns 200', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }],
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        },
+        {
+          "name": "TC05b - Post-Logout Protected Call Returns JSON 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Post-logout returns 401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('Reason code is UNAUTHENTICATED_OR_EXPIRED', () => pm.expect(pm.response.json().reasonCode).to.eql('UNAUTHENTICATED_OR_EXPIRED'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/bank/accounts"
+          }
+        }
+      ]
+    }
+  ]
+}
