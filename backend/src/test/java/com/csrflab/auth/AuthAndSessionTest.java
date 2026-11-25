@@ -32,12 +32,28 @@ class AuthAndSessionTest {
 
     @Test
     void tc05_unauthenticatedAndLoggedOutRequestsReturnJson401WithoutRedirect() throws Exception {
-        mockMvc.perform(post("/api/bank/transfers")
+        MvcResult unauthBankRes = mockMvc.perform(post("/api/bank/transfers")
+                        .header("Accept", "text/html,application/xhtml+xml")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fromAccountNumber\":\"ACC-ALICE-001\",\"toAccountNumber\":\"ACC-BOB-001\",\"amount\":10}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().doesNotExist("Location"))
-                .andExpect(jsonPath("$.reasonCode").value("UNAUTHENTICATED_OR_EXPIRED"));
+                .andExpect(header().doesNotExist("Set-Cookie"))
+                .andExpect(jsonPath("$.reasonCode").value("UNAUTHENTICATED_OR_EXPIRED"))
+                .andReturn();
+        assertThat(unauthBankRes.getRequest().getSession(false)).isNull();
+
+        MvcResult unauthVulnRes = mockMvc.perform(post("/api/lab/vulnerable/transfer")
+                        .header("Accept", "text/html,application/xhtml+xml")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("fromAccountNumber", "ACC-ALICE-001")
+                        .param("toAccountNumber", "ACC-MALLORY-001")
+                        .param("amount", "50"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist("Set-Cookie"))
+                .andExpect(jsonPath("$.reasonCode").value("UNAUTHENTICATED_OR_EXPIRED"))
+                .andReturn();
+        assertThat(unauthVulnRes.getRequest().getSession(false)).isNull();
 
         // Login as alice
         MvcResult loginResult = mockMvc.perform(post("/api/auth/login")

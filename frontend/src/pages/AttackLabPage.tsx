@@ -455,6 +455,54 @@ fetch("${targetFullUrl}", {
             </Badge>
           </div>
 
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 space-y-2">
+            <div className="text-xs font-semibold text-[var(--text-primary)]">
+              Quick Demo Presets (1-click fill)
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setTargetMode('VULNERABLE');
+                  setVector('get-nav');
+                  setAmount('250.00');
+                  setNoReferrer(false);
+                  setAutoRun(true);
+                }}
+                className="soc-btn soc-btn-secondary text-xs"
+              >
+                1. Exploited under SameSite=Lax (Unsafe GET)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTargetMode('PRODUCTION_LAYERED');
+                  setVector('form-post');
+                  setContentType('application/x-www-form-urlencoded');
+                  setAmount('500.00');
+                  setNoReferrer(false);
+                  setAutoRun(true);
+                }}
+                className="soc-btn soc-btn-secondary text-xs"
+              >
+                2. Blocked by Production Defense (HTML Form)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTargetMode('PRODUCTION_LAYERED');
+                  setVector('fetch-preflight');
+                  setAmount('500.00');
+                  setNoReferrer(false);
+                  setAutoRun(true);
+                }}
+                className="soc-btn soc-btn-secondary text-xs"
+              >
+                3. Blocked by CORS Preflight (JSON fetch)
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="sim-victim" className="soc-label">

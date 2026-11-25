@@ -3,6 +3,8 @@ package com.csrflab.security;
 import com.csrflab.common.LabProperties;
 import com.csrflab.common.LabSettingsService;
 import com.csrflab.common.TrustedOriginMatcher;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -23,6 +25,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 import org.springframework.web.cors.CorsConfiguration;
@@ -95,6 +99,34 @@ public class SecurityConfig {
     }
 
     /**
+     * Prevents unauthenticated cross-site requests (whose cookies were withheld by SameSite=Lax/Strict)
+     * from creating a new empty HttpSession and emitting Set-Cookie: JSESSIONID on a 401 response,
+     * which would overwrite the victim's active browser session.
+     */
+    private CsrfTokenRepository createSessionSafeCsrfTokenRepository() {
+        HttpSessionCsrfTokenRepository delegate = new HttpSessionCsrfTokenRepository();
+        delegate.setHeaderName("X-CSRF-TOKEN");
+        return new CsrfTokenRepository() {
+            @Override
+            public CsrfToken generateToken(HttpServletRequest request) {
+                return delegate.generateToken(request);
+            }
+
+            @Override
+            public void saveToken(CsrfToken token, HttpServletRequest request, HttpServletResponse response) {
+                if (token == null || request.getSession(false) != null || "/api/auth/csrf".equals(request.getRequestURI())) {
+                    delegate.saveToken(token, request, response);
+                }
+            }
+
+            @Override
+            public CsrfToken loadToken(HttpServletRequest request) {
+                return delegate.loadToken(request);
+            }
+        };
+    }
+
+    /**
      * Chain 1 (@Order(1)): Intentionally Vulnerable Lab Chain.
      * Registered ONLY when both 'lab' Spring profile and app.lab.vulnerable-enabled=true are active.
      */
@@ -108,6 +140,7 @@ public class SecurityConfig {
                 .securityMatcher("/api/lab/vulnerable/**")
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
+                .requestCache(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .securityContext(sc -> sc.securityContextRepository(securityContextRepository()))
@@ -126,8 +159,7 @@ public class SecurityConfig {
     @Order(2)
     @Profile("lab")
     public SecurityFilterChain synchronizerLabFilterChain(HttpSecurity http) throws Exception {
-        HttpSessionCsrfTokenRepository repo = new HttpSessionCsrfTokenRepository();
-        repo.setHeaderName("X-CSRF-TOKEN");
+        CsrfTokenRepository repo = createSessionSafeCsrfTokenRepository();
         XorCsrfTokenRequestAttributeHandler handler = new XorCsrfTokenRequestAttributeHandler();
         handler.setCsrfRequestAttributeName(null);
 
@@ -137,6 +169,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(repo)
                         .csrfTokenRequestHandler(handler))
+                .requestCache(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .securityContext(sc -> sc.securityContextRepository(securityContextRepository()))
@@ -163,6 +196,7 @@ public class SecurityConfig {
                 .securityMatcher("/api/lab/protected/**")
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
+                .requestCache(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .securityContext(sc -> sc.securityContextRepository(securityContextRepository()))
@@ -181,8 +215,7 @@ public class SecurityConfig {
     @Bean
     @Order(4)
     public SecurityFilterChain coreAppFilterChain(HttpSecurity http) throws Exception {
-        HttpSessionCsrfTokenRepository repo = new HttpSessionCsrfTokenRepository();
-        repo.setHeaderName("X-CSRF-TOKEN");
+        CsrfTokenRepository repo = createSessionSafeCsrfTokenRepository();
         XorCsrfTokenRequestAttributeHandler handler = new XorCsrfTokenRequestAttributeHandler();
         handler.setCsrfRequestAttributeName(null);
 
@@ -194,6 +227,7 @@ public class SecurityConfig {
                         .csrfTokenRepository(repo)
                         .csrfTokenRequestHandler(handler)
                         .ignoringRequestMatchers("/api/auth/login", "/api/auth/register"))
+                .requestCache(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .securityContext(sc -> sc.securityContextRepository(securityContextRepository()))
