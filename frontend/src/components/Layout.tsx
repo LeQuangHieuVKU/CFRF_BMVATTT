@@ -19,7 +19,7 @@ import {
   UserCircle,
   X,
 } from '@phosphor-icons/react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { Badge } from './UiPrimitives';
 
 interface NavItem {

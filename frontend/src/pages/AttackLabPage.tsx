@@ -10,7 +10,7 @@ import {
   Warning,
 } from '@phosphor-icons/react';
 import { apiRequest, ApiError } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import type {
   AccountDto,
   AttackVector,
@@ -25,9 +25,8 @@ import {
   HttpStatusBadge,
   PageHeader,
   SkeletonRows,
-  formatCurrency,
-  formatTimestamp,
 } from '../components/UiPrimitives';
+import { formatCurrency, formatTimestamp } from '../utils/format';
 
 interface TargetModeOption {
   mode: string;
@@ -188,8 +187,52 @@ export function AttackLabPage() {
   }, [user]);
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    let cancelled = false;
+    (async () => {
+      if (!user) {
+        if (!cancelled) setLoading(false);
+        return;
+      }
+      try {
+        const [accs, dir, sims] = await Promise.all([
+          apiRequest<AccountDto[]>('/api/bank/accounts'),
+          apiRequest<DirectoryEntryDto[]>('/api/bank/accounts/directory'),
+          apiRequest<SimulationDto[]>('/api/simulations'),
+        ]);
+        if (cancelled) return;
+        setAccounts(accs);
+        setDirectory(dir);
+        setSimulations(sims);
+        setError(null);
+        if (accs.length > 0) {
+          setVictimAccount((prev) =>
+            accs.some((a) => a.accountNumber === prev) ? prev : accs[0].accountNumber,
+          );
+        }
+        if (dir.length > 0) {
+          setTargetAccount((prev) => {
+            if (prev && dir.some((d) => d.accountNumber === prev)) return prev;
+            const mallory = dir.find((d) => d.ownerUsername === 'mallory');
+            const other = dir.find((d) => d.ownerUsername !== user.username);
+            return (mallory ?? other ?? dir[0]).accountNumber;
+          });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof ApiError
+              ? err
+              : new ApiError({ status: 0, message: 'Failed to load Attack Lab data.' }),
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const selectedModeObj =
     TARGET_MODES.find((t) => t.mode === targetMode) ?? TARGET_MODES[0];

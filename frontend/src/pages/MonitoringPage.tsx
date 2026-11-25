@@ -12,7 +12,7 @@ import {
 } from 'recharts';
 import { ArrowsClockwise, ChartBar } from '@phosphor-icons/react';
 import { apiRequest, ApiError } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import type { MonitoringSummaryDto } from '../types/api';
 import {
   Badge,
@@ -50,8 +50,34 @@ export function MonitoringPage() {
   }, [user]);
 
   useEffect(() => {
-    void loadSummary();
-  }, [loadSummary]);
+    let cancelled = false;
+    (async () => {
+      if (!user) {
+        if (!cancelled) setLoading(false);
+        return;
+      }
+      try {
+        const data = await apiRequest<MonitoringSummaryDto>('/api/monitoring/summary');
+        if (!cancelled) {
+          setSummary(data);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof ApiError
+              ? err
+              : new ApiError({ status: 0, message: 'Failed to load monitoring telemetry.' }),
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const reasonChartData = useMemo(() => {
     if (!summary) return [];

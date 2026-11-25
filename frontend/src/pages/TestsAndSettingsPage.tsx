@@ -8,13 +8,16 @@ import {
   DownloadSimple,
   FloppyDisk,
   LockSimple,
+  Printer,
   ShieldWarning,
   SlidersHorizontal,
 } from '@phosphor-icons/react';
 import { apiRequest, ApiError } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import type {
   AdminSettingsDto,
+  ModeComparisonDto,
+  MonitoringSummaryDto,
   ResetDemoResponse,
   SameSiteMode,
   SecurityEventDto,
@@ -30,12 +33,12 @@ import {
   HttpStatusBadge,
   PageHeader,
   SkeletonRows,
-  formatCurrency,
-  formatTimestamp,
 } from '../components/UiPrimitives';
+import { formatCurrency, formatTimestamp } from '../utils/format';
+import { openPrintableReport } from '../utils/printableReport';
 
 export function TestsAndSettingsPage() {
-  const { user, refreshCookiePolicy } = useAuth();
+  const { user, cookiePolicy, refreshCookiePolicy } = useAuth();
   const [searchParams] = useSearchParams();
 
   const [cases, setCases] = useState<TestCaseWithLatestRunDto[]>([]);
@@ -120,8 +123,58 @@ export function TestsAndSettingsPage() {
   }, [user]);
 
   useEffect(() => {
-    void loadAll();
-  }, [loadAll]);
+    let cancelled = false;
+    (async () => {
+      if (!user) {
+        if (!cancelled) setLoading(false);
+        return;
+      }
+      try {
+        const [caseList, runList, evList] = await Promise.all([
+          apiRequest<TestCaseWithLatestRunDto[]>('/api/tests/cases'),
+          apiRequest<TestRunDto[]>('/api/tests/runs'),
+          apiRequest<SecurityEventDto[]>('/api/inspector/events'),
+        ]);
+        if (cancelled) return;
+        setCases(caseList);
+        setRuns(runList);
+        setRecentEvents(evList.slice(0, 40));
+        setError(null);
+
+        if (user.role === 'ADMIN') {
+          try {
+            const s = await apiRequest<AdminSettingsDto>('/api/admin/settings');
+            if (cancelled) return;
+            setSettings(s);
+            setSameSiteMode(s.sameSiteMode);
+            setAllowMissingReferer(s.allowMissingReferer);
+            setFetchMetadataFallbackToOrigin(s.fetchMetadataFallbackToOrigin);
+          } catch (err) {
+            if (!cancelled) {
+              setAdminError(
+                err instanceof ApiError
+                  ? err
+                  : new ApiError({ status: 0, message: 'Failed to load admin settings.' }),
+              );
+            }
+          }
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof ApiError
+              ? err
+              : new ApiError({ status: 0, message: 'Failed to load test cases and runs.' }),
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const handleRecordRun = async (e: FormEvent) => {
     e.preventDefault();
@@ -204,6 +257,35 @@ export function TestsAndSettingsPage() {
         err instanceof ApiError
           ? err
           : new ApiError({ status: 0, message: `Failed to export ${format} report.` }),
+      );
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const handlePrintPdfReport = async () => {
+    if (!user) return;
+    setExporting('print');
+    setError(null);
+    try {
+      const [summary, comparison] = await Promise.all([
+        apiRequest<MonitoringSummaryDto>('/api/monitoring/summary'),
+        apiRequest<ModeComparisonDto[]>('/api/monitoring/comparison'),
+      ]);
+      openPrintableReport({
+        generatedAt: new Date().toISOString(),
+        generatedBy: `${user.username} (${user.role})`,
+        cookiePolicy,
+        summary,
+        comparison,
+        cases,
+        runs,
+      });
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err
+          : new ApiError({ status: 0, message: 'Failed to compile printable evaluation report.' }),
       );
     } finally {
       setExporting(null);
@@ -318,6 +400,15 @@ export function TestsAndSettingsPage() {
         description="Manage formal verification catalog TC01-TC15, link recorded SecurityEvent evidence, export reports, and configure runtime lab policies."
         actions={
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={exporting !== null}
+              onClick={() => void handlePrintPdfReport()}
+              className="soc-btn soc-btn-primary text-xs"
+            >
+              <Printer size={15} weight="regular" />
+              <span>{exporting === 'print' ? 'Preparing...' : 'Print / PDF Report'}</span>
+            </button>
             <button
               type="button"
               disabled={exporting !== null}

@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
+  ArrowCounterClockwise,
+  ArrowRight,
   BookOpenText,
   Check,
+  ListChecks,
   ShieldCheck,
   Warning,
   X,
@@ -16,32 +20,145 @@ import {
   SkeletonCards,
 } from '../components/UiPrimitives';
 
+interface WalkthroughStep {
+  id: string;
+  tcRef: string;
+  title: string;
+  goal: string;
+  routeTo: string;
+  routeLabel: string;
+}
+
+const WALKTHROUGH_STORAGE_KEY = 'csrf_lab_walkthrough_steps_v1';
+
+const WALKTHROUGH_STEPS: WalkthroughStep[] = [
+  {
+    id: 'step-auth-cookie',
+    tcRef: 'TC05 / TC10',
+    title: 'Authenticate and inspect session cookie attributes',
+    goal: 'Sign in as alice on localhost:5173 and confirm JSESSIONID carries HttpOnly and SameSite=Lax with zero raw token persistence.',
+    routeTo: '/banking',
+    routeLabel: 'Open Banking',
+  },
+  {
+    id: 'step-samesite-lax-get',
+    tcRef: 'TC07 / TC08',
+    title: 'Demonstrate SameSite=Lax blocking POST while allowing top-level GET',
+    goal: 'Launch both form-post (401) and get-nav (200) from 127.0.0.1:5174 against Vulnerable Chain 1 under SameSite=Lax.',
+    routeTo: '/attack-lab',
+    routeLabel: 'Open Attack Lab',
+  },
+  {
+    id: 'step-cors-simple-fetch',
+    tcRef: 'TC07 / TC10',
+    title: 'Prove CORS does not prevent simple fetch() CSRF',
+    goal: 'Switch SameSite to NONE (re-login alice), run fetch-simple from 127.0.0.1:5174, and verify server state mutated even though JS could not read the response.',
+    routeTo: '/attack-lab',
+    routeLabel: 'Run Simple fetch()',
+  },
+  {
+    id: 'step-sync-token',
+    tcRef: 'TC01–TC04',
+    title: 'Verify Synchronizer Token Pattern (valid, missing, invalid)',
+    goal: 'Probe Chain 2 (/api/lab/protected/synchronizer/transfer) with valid, missing, and forged tokens and confirm exact 403 reasonCodes.',
+    routeTo: '/protection-lab',
+    routeLabel: 'Open Protection Lab',
+  },
+  {
+    id: 'step-double-submit',
+    tcRef: 'TC11 / TC12',
+    title: 'Compare Naive vs. Signed HMAC Double Submit Cookie fixation',
+    goal: 'Run Simulate Cookie Fixation Bypass on Naive mode (200 bypass) vs. Test Forged Pair on Signed HMAC mode (403 DOUBLE_SUBMIT_SIGNATURE_INVALID).',
+    routeTo: '/protection-lab',
+    routeLabel: 'Compare Double Submit',
+  },
+  {
+    id: 'step-headers-fail-closed',
+    tcRef: 'TC06 / TC13 / TC14',
+    title: 'Inspect Origin, Referer, and Sec-Fetch-Site fail-closed traces',
+    goal: 'Verify cross-site Origin (http://127.0.0.1:5174) and Sec-Fetch-Site: cross-site rejections in Request Inspector with zero raw secrets stored.',
+    routeTo: '/inspector',
+    routeLabel: 'Open Inspector',
+  },
+  {
+    id: 'step-evidence-report',
+    tcRef: 'TC01–TC15',
+    title: 'Record verification runs and export evaluation evidence',
+    goal: 'Link real SecurityEvent IDs to TC01-TC15 and generate a Markdown, JSON, or printable PDF evaluation report.',
+    routeTo: '/tests',
+    routeLabel: 'Open Tests & Reports',
+  },
+];
+
+function loadCompletedStepIds(): string[] {
+  try {
+    const raw = globalThis.localStorage.getItem(WALKTHROUGH_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 export function ResearchPage() {
   const [topics, setTopics] = useState<ResearchTopicsDto | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<ApiError | null>(null);
   const [classFilter, setClassFilter] = useState<string>('ALL');
-
-  const loadTopics = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await apiRequest<ResearchTopicsDto>('/api/research/topics');
-      setTopics(data);
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err
-          : new ApiError({ status: 0, message: 'Failed to load research curriculum.' }),
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [completedSteps, setCompletedSteps] = useState<string[]>(loadCompletedStepIds);
 
   useEffect(() => {
-    void loadTopics();
-  }, [loadTopics]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await apiRequest<ResearchTopicsDto>('/api/research/topics');
+        if (!cancelled) {
+          setTopics(data);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof ApiError
+              ? err
+              : new ApiError({ status: 0, message: 'Failed to load research curriculum.' }),
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const toggleWalkthroughStep = (stepId: string) => {
+    setCompletedSteps((prev) => {
+      const next = prev.includes(stepId)
+        ? prev.filter((id) => id !== stepId)
+        : [...prev, stepId];
+      try {
+        globalThis.localStorage.setItem(WALKTHROUGH_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+  };
+
+  const resetWalkthrough = () => {
+    setCompletedSteps([]);
+    try {
+      globalThis.localStorage.removeItem(WALKTHROUGH_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const completedCount = WALKTHROUGH_STEPS.filter((s) => completedSteps.includes(s.id)).length;
+  const completionPct = Math.round((completedCount / WALKTHROUGH_STEPS.length) * 100);
 
   const filteredMechanisms = (topics?.mechanisms ?? []).filter(
     (m) => classFilter === 'ALL' || m.classification === classFilter,
@@ -106,6 +223,113 @@ export function ResearchPage() {
                 </li>
               ))}
             </ul>
+          </section>
+
+          {/* M07 Advanced: Guided Interactive Lab Walkthrough Checklist */}
+          <section className="soc-panel p-5 space-y-4" aria-labelledby="walkthrough-heading">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <ListChecks size={18} weight="regular" className="text-[var(--accent)]" />
+                  <h2
+                    id="walkthrough-heading"
+                    className="text-base font-semibold text-[var(--text-primary)]"
+                  >
+                    Guided Laboratory Walkthrough Checklist
+                  </h2>
+                </div>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Track reproducible live demonstration milestones across M01-M08. Progress is stored locally in your browser.
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <Badge tone={completedCount === WALKTHROUGH_STEPS.length ? 'allowed' : 'accent'} mono>
+                  {completedCount} / {WALKTHROUGH_STEPS.length} ({completionPct}%)
+                </Badge>
+                {completedCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={resetWalkthrough}
+                    className="soc-btn soc-btn-secondary text-xs py-1 px-2.5"
+                  >
+                    <ArrowCounterClockwise size={14} weight="regular" />
+                    <span>Reset</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div
+              className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]"
+              role="progressbar"
+              aria-valuenow={completionPct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Laboratory walkthrough completion"
+            >
+              <div
+                className="h-full bg-[var(--accent)] transition-all duration-200"
+                style={{ width: `${completionPct}%` }}
+              />
+            </div>
+
+            <ol className="space-y-2.5 list-none p-0 m-0">
+              {WALKTHROUGH_STEPS.map((step, idx) => {
+                const checked = completedSteps.includes(step.id);
+                return (
+                  <li
+                    key={step.id}
+                    className={`rounded-md border p-3.5 transition-colors ${
+                      checked
+                        ? 'border-[var(--sem-allowed-border)] bg-[var(--sem-allowed-bg)]/40'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]'
+                    }`}
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <label
+                        htmlFor={`walkthrough-${step.id}`}
+                        className="flex items-start gap-3 cursor-pointer flex-1"
+                      >
+                        <input
+                          id={`walkthrough-${step.id}`}
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleWalkthroughStep(step.id)}
+                          className="mt-1 shrink-0"
+                        />
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono-tabular text-xs font-semibold text-[var(--text-muted)]">
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <span
+                              className={`text-sm font-medium ${
+                                checked
+                                  ? 'line-through text-[var(--text-muted)]'
+                                  : 'text-[var(--text-primary)]'
+                              }`}
+                            >
+                              {step.title}
+                            </span>
+                            <Badge tone="muted" mono>
+                              {step.tcRef}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-[var(--text-muted)]">{step.goal}</p>
+                        </div>
+                      </label>
+                      <Link
+                        to={step.routeTo}
+                        className="soc-btn soc-btn-secondary text-xs py-1 px-2.5 shrink-0 no-underline self-start"
+                      >
+                        <span>{step.routeLabel}</span>
+                        <ArrowRight size={14} weight="regular" />
+                      </Link>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           </section>
 
           {/* 7-Defense Research vs. Production Evaluation */}

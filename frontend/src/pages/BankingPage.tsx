@@ -11,7 +11,7 @@ import {
   UserPlus,
 } from '@phosphor-icons/react';
 import { apiRequest, ApiError } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import type {
   AccountDto,
   DirectoryEntryDto,
@@ -25,9 +25,8 @@ import {
   PageHeader,
   SkeletonCards,
   SkeletonRows,
-  formatCurrency,
-  formatTimestamp,
 } from '../components/UiPrimitives';
+import { formatCurrency, formatTimestamp } from '../utils/format';
 
 interface DemoAccountPreset {
   username: string;
@@ -109,8 +108,48 @@ export function BankingPage() {
   }, [user]);
 
   useEffect(() => {
-    void loadBankingData();
-  }, [loadBankingData]);
+    if (!user) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const [accs, dir, txs] = await Promise.all([
+          apiRequest<AccountDto[]>('/api/bank/accounts'),
+          apiRequest<DirectoryEntryDto[]>('/api/bank/accounts/directory'),
+          apiRequest<TransactionDto[]>('/api/bank/transactions'),
+        ]);
+        if (cancelled) return;
+        setAccounts(accs);
+        setDirectory(dir);
+        setTransactions(txs);
+        setBankError(null);
+        if (accs.length > 0) {
+          setFromAccount((prev) =>
+            accs.some((a) => a.accountNumber === prev) ? prev : accs[0].accountNumber,
+          );
+        }
+        if (dir.length > 0) {
+          setToAccount((prev) => {
+            if (prev && dir.some((d) => d.accountNumber === prev)) return prev;
+            const other = dir.find((d) => d.ownerUsername !== user.username) ?? dir[0];
+            return other.accountNumber;
+          });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setBankError(
+            err instanceof ApiError
+              ? err
+              : new ApiError({ status: 0, message: 'Failed to fetch banking accounts and ledger.' }),
+          );
+        }
+      } finally {
+        if (!cancelled) setLoadingBank(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const handleAuthSubmit = async (e: FormEvent) => {
     e.preventDefault();

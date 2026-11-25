@@ -9,7 +9,7 @@ import {
   X,
 } from '@phosphor-icons/react';
 import { apiRequest, ApiError } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import type { SecurityEventDto } from '../types/api';
 import {
   Badge,
@@ -19,8 +19,8 @@ import {
   HttpStatusBadge,
   PageHeader,
   SkeletonRows,
-  formatTimestamp,
 } from '../components/UiPrimitives';
+import { formatTimestamp } from '../utils/format';
 
 const PROTECTION_MODES = [
   'ALL',
@@ -120,8 +120,57 @@ export function RequestInspectorPage() {
   }, [user, modeFilter, decisionFilter, reasonFilter, searchQuery, requestedEventId]);
 
   useEffect(() => {
-    void loadEvents();
-  }, [loadEvents]);
+    let cancelled = false;
+    (async () => {
+      if (!user) {
+        if (!cancelled) setLoading(false);
+        return;
+      }
+      try {
+        const qs = new URLSearchParams();
+        if (modeFilter !== 'ALL') qs.set('protectionMode', modeFilter);
+        if (decisionFilter !== 'ALL') qs.set('decision', decisionFilter);
+        if (reasonFilter !== 'ALL') qs.set('reasonCode', reasonFilter);
+        if (searchQuery.trim()) qs.set('search', searchQuery.trim());
+
+        const url = `/api/inspector/events${qs.toString() ? `?${qs.toString()}` : ''}`;
+        const list = await apiRequest<SecurityEventDto[]>(url);
+        if (cancelled) return;
+        setEvents(list);
+        setError(null);
+
+        if (requestedEventId) {
+          const numericId = Number(requestedEventId);
+          const inList = list.find((e) => e.id === numericId);
+          if (inList) {
+            setSelectedEvent(inList);
+          } else if (Number.isFinite(numericId) && numericId > 0) {
+            const single = await apiRequest<SecurityEventDto>(
+              `/api/inspector/events/${numericId}`,
+            ).catch(() => null);
+            if (!cancelled) setSelectedEvent(single ?? list[0] ?? null);
+          }
+        } else {
+          setSelectedEvent((prev) =>
+            prev && list.some((e) => e.id === prev.id) ? prev : list[0] ?? null,
+          );
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof ApiError
+              ? err
+              : new ApiError({ status: 0, message: 'Failed to load security events.' }),
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, modeFilter, decisionFilter, reasonFilter, searchQuery, requestedEventId]);
 
   const handleSelectEvent = async (ev: SecurityEventDto) => {
     setSelectedEvent(ev);

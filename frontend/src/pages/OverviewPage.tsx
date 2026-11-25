@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -11,7 +11,7 @@ import {
   SlidersHorizontal,
 } from '@phosphor-icons/react';
 import { apiRequest } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import type { MonitoringSummaryDto, SimulationDto } from '../types/api';
 import {
   Badge,
@@ -79,39 +79,47 @@ export function OverviewPage() {
   const { user, cookiePolicy, vulnerableActive } = useAuth();
   const [summary, setSummary] = useState<MonitoringSummaryDto | null>(null);
   const [simulations, setSimulations] = useState<SimulationDto[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(Boolean(user));
   const [error, setError] = useState<{ status?: number; reasonCode?: string; message: string } | null>(null);
 
-  const loadTelemetry = useCallback(async () => {
-    if (!user) {
-      setSummary(null);
-      setSimulations([]);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const [sum, sims] = await Promise.all([
-        apiRequest<MonitoringSummaryDto>('/api/monitoring/summary'),
-        apiRequest<SimulationDto[]>('/api/simulations'),
-      ]);
-      setSummary(sum);
-      setSimulations(sims);
-    } catch (err) {
-      const e = err as { status?: number; reasonCode?: string; message?: string };
-      setError({
-        status: e.status,
-        reasonCode: e.reasonCode,
-        message: e.message ?? 'Could not load live telemetry summary.',
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
-
   useEffect(() => {
-    void loadTelemetry();
-  }, [loadTelemetry]);
+    let cancelled = false;
+    (async () => {
+      if (!user) {
+        if (!cancelled) {
+          setSummary(null);
+          setSimulations([]);
+          setLoading(false);
+        }
+        return;
+      }
+      try {
+        const [sum, sims] = await Promise.all([
+          apiRequest<MonitoringSummaryDto>('/api/monitoring/summary'),
+          apiRequest<SimulationDto[]>('/api/simulations'),
+        ]);
+        if (!cancelled) {
+          setSummary(sum);
+          setSimulations(sims);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          const e = err as { status?: number; reasonCode?: string; message?: string };
+          setError({
+            status: e.status,
+            reasonCode: e.reasonCode,
+            message: e.message ?? 'Could not load live telemetry summary.',
+          });
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const exploitedCount = simulations.filter((s) => s.verdict === 'EXPLOITED').length;
   const blockedCount = simulations.filter((s) => s.verdict === 'BLOCKED').length;

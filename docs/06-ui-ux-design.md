@@ -39,8 +39,12 @@
 5. **Request Inspector** (`/inspector`) — Filterable live request log + split header/presence-flag/decision-trace forensic drawer.
 6. **Security Monitoring** (`/monitoring`) — Real DB KPI counters and Recharts rejection-reason / mode distribution charts.
 7. **Security Comparison** (`/comparison`) — Vulnerable vs. Protected side-by-side matrix and comparison chart from recorded runs.
-8. **Research Center** (`/research`) — OWASP Cheat Sheet & ASVS synthesis, CORS ≠ CSRF proof, Research vs. Production table.
-9. **Tests & Settings** (`/tests`) — TC01–TC15 tracker, real `SecurityEvent` evidence linker, Markdown/JSON export, Admin `SameSite` & research toggle settings, Demo balance reset.
+8. **Research Center** (`/research`) — Interactive Guided Lab Walkthrough Checklist (7 steps with progress bar and `localStorage` persistence), OWASP Cheat Sheet & ASVS synthesis, CORS ≠ CSRF proof, Research vs. Production table.
+9. **Tests & Settings** (`/tests`) — TC01–TC15 tracker, real `SecurityEvent` evidence linker, Printable HTML/PDF Evaluation Report (`@media print` layout built from live DB telemetry) + Markdown/JSON export, Admin `SameSite` & research toggle settings, Demo balance reset.
+
+### Bundle Performance & Route Code Splitting
+- All 9 views are lazy-loaded via `React.lazy` wrapped in `<Suspense fallback={<SkeletonCards count={3} />}>` in `frontend/src/App.tsx`.
+- Vite Rolldown chunk grouping (`frontend/vite.config.ts`) separates `react-vendor`, `recharts-vendor`, and `icons-vendor`, keeping every emitted chunk strictly below `500 kB`.
 
 ---
 

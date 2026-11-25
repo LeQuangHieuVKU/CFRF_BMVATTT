@@ -12,7 +12,7 @@ import {
 } from 'recharts';
 import { ArrowsClockwise, GitDiff } from '@phosphor-icons/react';
 import { apiRequest, ApiError } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import type { ModeComparisonDto } from '../types/api';
 import {
   Badge,
@@ -89,8 +89,34 @@ export function ComparisonPage() {
   }, [user]);
 
   useEffect(() => {
-    void loadComparison();
-  }, [loadComparison]);
+    let cancelled = false;
+    (async () => {
+      if (!user) {
+        if (!cancelled) setLoading(false);
+        return;
+      }
+      try {
+        const data = await apiRequest<ModeComparisonDto[]>('/api/monitoring/comparison');
+        if (!cancelled) {
+          setRows(data);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof ApiError
+              ? err
+              : new ApiError({ status: 0, message: 'Failed to load security comparison metrics.' }),
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const hasAnyRecordedData = rows.some(
     (r) => r.total > 0 || r.exploitedSimulations > 0 || r.blockedSimulations > 0,

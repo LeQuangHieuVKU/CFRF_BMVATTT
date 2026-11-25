@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowSquareOut,
@@ -11,7 +11,7 @@ import {
   Warning,
 } from '@phosphor-icons/react';
 import { apiRequest, fetchCsrfToken, rawLabProbe, type RawProbeResult } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import type {
   AccountDto,
   DirectoryEntryDto,
@@ -27,8 +27,9 @@ import {
   HttpStatusBadge,
   PageHeader,
   SkeletonCards,
-  formatCurrency,
 } from '../components/UiPrimitives';
+import { formatCurrency } from '../utils/format';
+import { setResearchLabCookie } from '../utils/labCookies';
 
 interface ProbeLogEntry {
   id: number;
@@ -63,50 +64,53 @@ export function ProtectionLabPage() {
   const [probeLogs, setProbeLogs] = useState<ProbeLogEntry[]>([]);
   const [lastTokenMeta, setLastTokenMeta] = useState<LabTokenResponse | null>(null);
 
-  const loadLabData = useCallback(async () => {
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const [mechs, accs, dir] = await Promise.all([
-        apiRequest<MechanismSpec[]>('/api/lab/protected/mechanisms'),
-        apiRequest<AccountDto[]>('/api/bank/accounts'),
-        apiRequest<DirectoryEntryDto[]>('/api/bank/accounts/directory'),
-      ]);
-      setMechanisms(mechs);
-      setAccounts(accs);
-      setDirectory(dir);
-
-      if (accs.length > 0) {
-        setFromAccount((prev) =>
-          prev && accs.some((a) => a.accountNumber === prev) ? prev : accs[0].accountNumber,
-        );
-      }
-      if (dir.length > 0) {
-        setToAccount((prev) => {
-          if (prev && dir.some((d) => d.accountNumber === prev)) return prev;
-          const external = dir.find((d) => d.ownerUsername !== user.username) ?? dir[0];
-          return external.accountNumber;
-        });
-      }
-    } catch (err) {
-      const e = err as { status?: number; reasonCode?: string; message?: string };
-      setLoadError({
-        status: e.status,
-        reasonCode: e.reasonCode,
-        message: e.message ?? 'Failed to load Protection Lab configuration.',
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
-
   useEffect(() => {
-    void loadLabData();
-  }, [loadLabData]);
+    let cancelled = false;
+    (async () => {
+      if (!user) {
+        if (!cancelled) setLoading(false);
+        return;
+      }
+      try {
+        const [mechs, accs, dir] = await Promise.all([
+          apiRequest<MechanismSpec[]>('/api/lab/protected/mechanisms'),
+          apiRequest<AccountDto[]>('/api/bank/accounts'),
+          apiRequest<DirectoryEntryDto[]>('/api/bank/accounts/directory'),
+        ]);
+        if (cancelled) return;
+        setMechanisms(mechs);
+        setAccounts(accs);
+        setDirectory(dir);
+        setLoadError(null);
+        if (accs.length > 0) {
+          setFromAccount((prev) =>
+            prev && accs.some((a) => a.accountNumber === prev) ? prev : accs[0].accountNumber,
+          );
+        }
+        if (dir.length > 0) {
+          setToAccount((prev) => {
+            if (prev && dir.some((d) => d.accountNumber === prev)) return prev;
+            const external = dir.find((d) => d.ownerUsername !== user.username) ?? dir[0];
+            return external.accountNumber;
+          });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          const e = err as { status?: number; reasonCode?: string; message?: string };
+          setLoadError({
+            status: e.status,
+            reasonCode: e.reasonCode,
+            message: e.message ?? 'Failed to load Protection Lab configuration.',
+          });
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const serverMechanisms = mechanisms.filter((m) => SERVER_MECHANISM_IDS.has(m.id));
   const sameSiteSpec = mechanisms.find((m) => m.id === 'SAMESITE_COOKIE');
@@ -165,7 +169,7 @@ export function ProtectionLabPage() {
           );
           headers['X-CSRF-TOKEN'] = 'mismatched-naive-token-value';
         } else if (scenario === 'naive-fixation') {
-          document.cookie = 'XSRF-NAIVE-TOKEN=attacker-fixed-cookie-value; Path=/; SameSite=Lax';
+          setResearchLabCookie('XSRF-NAIVE-TOKEN', 'attacker-fixed-cookie-value');
           headers['X-CSRF-TOKEN'] = 'attacker-fixed-cookie-value';
         }
       } else if (activeSpec.id === 'DOUBLE_SUBMIT_SIGNED') {
@@ -185,7 +189,7 @@ export function ProtectionLabPage() {
           );
           headers['X-CSRF-TOKEN'] = 'tampered-header-value.bad-signature';
         } else if (scenario === 'signed-fixation') {
-          document.cookie = 'XSRF-SIGNED-TOKEN=attacker-fixed-cookie-value; Path=/; SameSite=Lax';
+          setResearchLabCookie('XSRF-SIGNED-TOKEN', 'attacker-fixed-cookie-value');
           headers['X-CSRF-TOKEN'] = 'attacker-fixed-cookie-value';
         }
       }

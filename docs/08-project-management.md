@@ -17,6 +17,7 @@
 | **Phase 5** | Frontend SOC UI | All 9 navigable views (M01–M08 + Settings), interactive Attack/Protection labs, Recharts telemetry | `npm run build` exits 0 with zero TS errors |
 | **Phase 6** | Verification & Evidence | Postman collection, Chrome DevTools MCP verification (`TC07`, `TC10`, `a11y`), `docs/07` populated with real results | `TC01`–`TC15` + `ST01`–`ST02` 100% verified |
 | **Phase 7** | Doc Sync & Handover | Doc-to-code audit across `docs/01`–`08`, `README.md`, clean git tree | Final verification commands pass cleanly |
+| **Post-MVP** | Portfolio Polish & M07/M08 Advanced | Zero-warning `oxlint` cleanup, `React.lazy` route code splitting + vendor chunks (`< 500 kB`), M07 Interactive Guided Walkthrough, M08 Printable HTML/PDF Evaluation Report | `npm run lint` (`0 warnings, 0 errors`), `npm run build` (0 chunk warnings), live Chromium verification green |
 
 ---
 

@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -16,20 +14,27 @@ import type {
   RegisterResponse,
   UserDto,
 } from '../types/api';
+import { AuthContext, type AuthContextValue } from './useAuth';
 
-interface AuthContextValue {
-  user: UserDto | null;
-  cookiePolicy: CookiePolicyDto | null;
-  vulnerableActive: boolean;
-  loading: boolean;
-  login: (username: string, password: string) => Promise<LoginResponse>;
-  register: (username: string, password: string) => Promise<RegisterResponse>;
-  logout: () => Promise<void>;
-  refreshSession: () => Promise<void>;
-  refreshCookiePolicy: () => Promise<void>;
+async function resolveLabPosture(currentUser: UserDto | null): Promise<boolean> {
+  if (!currentUser) {
+    return true;
+  }
+  if (currentUser.role === 'ADMIN') {
+    try {
+      const settings = await apiRequest<AdminSettingsDto>('/api/admin/settings');
+      return Boolean(settings.vulnerableEnabled);
+    } catch {
+      // fall through to mechanisms check
+    }
+  }
+  try {
+    const mechanisms = await apiRequest<MechanismSpec[]>('/api/lab/protected/mechanisms');
+    return Array.isArray(mechanisms) && mechanisms.length > 0;
+  } catch {
+    return false;
+  }
 }
-
-const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserDto | null>(null);
@@ -46,29 +51,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const detectLabPosture = useCallback(async (currentUser: UserDto | null) => {
-    if (!currentUser) {
-      setVulnerableActive(true);
-      return;
-    }
-    if (currentUser.role === 'ADMIN') {
-      try {
-        const settings = await apiRequest<AdminSettingsDto>('/api/admin/settings');
-        setVulnerableActive(Boolean(settings.vulnerableEnabled));
-        return;
-      } catch {
-        // fall through to mechanisms check
-      }
-    }
-    try {
-      const mechanisms = await apiRequest<MechanismSpec[]>('/api/lab/protected/mechanisms');
-      const hasLab = Array.isArray(mechanisms) && mechanisms.length > 0;
-      setVulnerableActive(hasLab);
-    } catch {
-      setVulnerableActive(false);
-    }
-  }, []);
-
   const refreshSession = useCallback(async () => {
     setLoading(true);
     try {
@@ -82,15 +64,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (cookieRes.status === 'fulfilled') {
         setCookiePolicy(cookieRes.value);
       }
-      await detectLabPosture(resolvedUser);
+      const hasVuln = await resolveLabPosture(resolvedUser);
+      setVulnerableActive(hasVuln);
     } finally {
       setLoading(false);
     }
-  }, [detectLabPosture]);
+  }, []);
 
   useEffect(() => {
-    void refreshSession();
-  }, [refreshSession]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const [meRes, cookieRes] = await Promise.allSettled([
+          apiRequest<UserDto>('/api/auth/me'),
+          apiRequest<CookiePolicyDto>('/api/auth/cookie-info'),
+        ]);
+        if (cancelled) return;
+        const resolvedUser = meRes.status === 'fulfilled' ? meRes.value : null;
+        setUser(resolvedUser);
+        if (cookieRes.status === 'fulfilled') {
+          setCookiePolicy(cookieRes.value);
+        }
+        const hasVuln = await resolveLabPosture(resolvedUser);
+        if (!cancelled) {
+          setVulnerableActive(hasVuln);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const login = useCallback(
     async (username: string, password: string): Promise<LoginResponse> => {
@@ -103,10 +111,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(res.user);
       setCookiePolicy(res.cookiePolicy);
       await fetchCsrfToken(true).catch(() => undefined);
-      await detectLabPosture(res.user);
+      setVulnerableActive(await resolveLabPosture(res.user));
       return res;
     },
-    [detectLabPosture],
+    [],
   );
 
   const register = useCallback(
@@ -158,12 +166,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error('useAuth must be used inside AuthProvider');
-  }
-  return ctx;
 }

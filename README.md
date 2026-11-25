@@ -26,8 +26,8 @@
 4. **M04 — Protection Lab (`/protection-lab`):** Independent testing for all 7 OWASP mechanisms — Synchronizer Token, Naive Double Submit (*Research Comparison Only*), Signed HMAC Double Submit, browser-enforced `SameSite` Cookie (`Strict`/`Lax`/`None`), Origin Validation, Referer Validation, and Fetch Metadata (`Sec-Fetch-Site`).
 5. **M05 — Request Inspector (`/inspector`):** Captures safe headers, boolean presence flags (`sessionCookiePresent`, `csrfCookiePresent`, `csrfTokenSubmitted`), decision trace, and `reasonCode` — **zero raw secrets and zero derived fingerprints persisted**.
 6. **M06 — Security Monitoring & Comparison (`/monitoring`, `/comparison`):** Real-time counters, Recharts charts, and Vulnerable vs. Protected matrices backed strictly by recorded database events.
-7. **M07 — Research & Knowledge Center (`/research`):** Curated OWASP CSRF Prevention Cheat Sheet & ASVS 5.0 reference, Research vs. Production matrix, CORS vs. CSRF taxonomy, and fail-closed missing-header rules.
-8. **M08 — Test Management & Settings (`/tests`):** Formal `TC01`–`TC15` catalog, real `SecurityEvent` evidence linking, Markdown/JSON report export, Admin `SameSite` policy switcher, research toggles, and Demo Balance Reset.
+7. **M07 — Research & Knowledge Center (`/research`):** Interactive 7-step Guided Lab Walkthrough checklist (`localStorage`-persisted progress + direct lab links), curated OWASP CSRF Prevention Cheat Sheet & ASVS 5.0 reference, Research vs. Production matrix, CORS vs. CSRF taxonomy, and fail-closed missing-header rules.
+8. **M08 — Test Management & Settings (`/tests`):** Formal `TC01`–`TC15` catalog, real `SecurityEvent` evidence linking, Printable HTML/PDF Security Evaluation Report (`@media print`) + Markdown/JSON export, Admin `SameSite` policy switcher, research toggles, and Demo Balance Reset.
 
 ---
 
