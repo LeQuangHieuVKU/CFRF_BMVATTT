@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Isolated Cross-Site Attacker Origin (127.0.0.1:5174)</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="container">
+    <div class="banner">
+      ISOLATED LOCAL CROSS-SITE ORIGIN: http://127.0.0.1:5174 — EDUCATIONAL LAB USE ONLY
+    </div>
+    <h1>Simulated Untrusted Third-Party Site</h1>
+    <p class="subtitle">
+      This page operates on <code>http://127.0.0.1:5174</code>, which browsers treat as <strong>cross-site</strong>
+      relative to <code>http://localhost:5173</code>. Non-localhost target URLs are strictly blocked.
+    </p>
+
+    <section class="card">
+      <h2>Loaded Attack Parameters</h2>
+      <dl class="meta-grid" id="param-summary"></dl>
+      <div class="actions">
+        <button id="execute-btn" type="button" class="btn-danger">Execute Cross-Site Request</button>
+        <a id="return-btn" href="http://localhost:5173/attack-lab" class="btn-secondary">Return to Attack Lab</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Execution Log</h2>
+      <pre id="result-log">Ready. Waiting for execution...</pre>
+    </section>
+  </main>
+  <script src="/attack.js"></script>
+</body>
+</html>

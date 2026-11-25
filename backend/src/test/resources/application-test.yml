@@ -1,0 +1,18 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:csrf_lab_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+app:
+  security:
+    trusted-origins: http://localhost:5173
+    hmac-secret: test-only-hmac-secret-at-least-32-characters-long
+  lab:
+    vulnerable-enabled: true
